@@ -17,7 +17,9 @@ Confirmed the deduplication logic mirrors `services/collection_service.py:add_to
 
 ## Comment 3 — Missing test
 **What I did:**
+Added `tests/test_watchlist.py` with `test_add_to_watchlist_nonexistent_film_raises`, mirroring the fixture + assertion structure of `tests/test_collection.py::test_add_to_collection_nonexistent_film_raises`.
 **How I verified:**
+Ran `pytest tests/test_watchlist.py -v`.
 
 ## Comment 4 — Default visibility
 **My position:**
