@@ -11,7 +11,9 @@ Used a project-wide search to confirm there are no remaining references to `save
 
 ## Comment 2 — Deduplication
 **What I did:**
+Added a duplicate-check to `add_to_watchlist()` in `services/watchlist_service.py` to match the `add_to_collection()` pattern: query for an existing `WatchlistEntry` for the same `user_id` + `film_id` and raise `AlreadyInWatchlistError` instead of creating a second row.
 **How I verified:**
+Confirmed the deduplication logic mirrors `services/collection_service.py:add_to_collection()` and ran `python -m py_compile services/watchlist_service.py`.
 
 ## Comment 3 — Missing test
 **What I did:**
