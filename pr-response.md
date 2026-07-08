@@ -43,8 +43,15 @@ The reviewer’s core argument (date-added reflects user intent and is more acti
 
 ## Comment 6 — Rebase
 **What conflicted:**
+After rebasing onto `origin/main`, the watchlist branch broke because main had migrated `Film.id` from integer to UUID and `models.py` no longer included `WatchlistEntry`. That created UUID-related mismatches (watchlist code still assuming integer `film_id`) and caused tests to fail during import.
 **How I resolved it:**
+Updated the watchlist implementation to consistently use UUID film IDs:
+- Restored/added `WatchlistEntry` in `models.py` using UUID `film_id` and added the corresponding relationships so `entry.film` works.
+- Updated watchlist service/route docs and the new watchlist test to treat `film_id` as a UUID string.
+
+Then I committed those UUID fixes and re-ran `git fetch origin` + `git rebase origin/main` to ensure the branch is cleanly based on the updated main.
 **How I verified no conflict remains:**
+Confirmed there are no merge commits in branch history via `git log --oneline --merges origin/main..HEAD` (no output) and ran `pytest -q` (all tests passing).
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
