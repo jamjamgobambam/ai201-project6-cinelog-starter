@@ -23,13 +23,23 @@ Ran `pytest tests/test_watchlist.py -v`.
 
 ## Comment 4 — Default visibility
 **My position:**
+Keep `public=True` as the default for new watchlist entries.
 **Reasoning:**
+I’m optimizing for the most common “happy path” behavior: a user quickly saving movies they want to watch and being able to share that list (or have it show up in any social/community views) without having to take an extra step for every single item. In a watchlist workflow, the user action is usually “save now, decide later” — so the default should minimize friction and make the list immediately useful.
+
+I’m also treating “public” here as a per-entry sharing preference rather than a sensitive field (it’s closer to a bookmarking list than private notes). With that framing, default-public supports discovery and engagement: users can compare watchlists, recommend movies, and generally get value out of the feature without needing to find and toggle a privacy setting first.
 **Tradeoff acknowledged:**
+Defaulting to `public=False` would be the safer privacy stance because it prevents accidental sharing if a user assumes watchlist items are private by default. The downside is it introduces extra effort to share (users would need to opt-in repeatedly or manage another setting), which tends to reduce sharing and makes the feature feel “empty” in any public-facing context until users do extra configuration. If this app were positioned around private journaling or included more sensitive metadata, I’d strongly prefer default-private — but for a lightweight watchlist meant to be shareable, default-public is the better UX tradeoff.
 
 ## Comment 5 — Sort order
 **My position:**
+I agree with the maintainer’s preference: default `get_watchlist()` to sort by `date_added` (newest-first), and treat alphabetical as an optional client-side/view-level sort.
 **Reasoning:**
+I think “date-added” best matches the primary watchlist workflow: users add items as they discover them, then return later to decide what to watch next. In that context, recency is a strong signal — the last few items added are often the ones the user is most excited about or most likely to act on soon. Newest-first also makes it immediately obvious that the most recent “add” worked (the added film appears at the top), which is useful feedback without requiring a toast or additional UI.
+
+Alphabetical sorting is still valuable, but it optimizes for a different behavior: scanning a long list to locate a specific title. That’s most helpful once the list is large, and at that point a search/filter UI (or a secondary sort toggle) tends to serve the “find a specific movie” use case better than forcing alphabetic order as the only default.
 **Engagement with reviewer's point:**
+The reviewer’s core argument (date-added reflects user intent and is more actionable than title order) resonates with me for a watchlist. Alphabetical is deterministic, but it’s not inherently tied to “what should I watch next?” and can bury newly added items in the middle of the list, which makes the feature feel less responsive. If we want to preserve the benefits of alphabetical, the best compromise is: default to date-added for the main endpoint and allow the frontend (or a future query param like `?sort=title`) to offer A–Z when the user is explicitly in “lookup” mode.
 
 ## Comment 6 — Rebase
 **What conflicted:**
