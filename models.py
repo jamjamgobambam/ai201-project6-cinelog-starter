@@ -71,3 +71,30 @@ class CollectionEntry(db.Model):
             "date_added": self.date_added.isoformat(),
             "rating": self.rating,
         }
+
+
+class WatchlistEntry(db.Model):
+    """
+    Represents a film a user wants to watch (saved for later).
+
+    public defaults to False: a watchlist represents future viewing intent
+    rather than completed activity, and users may not want to share films
+    they're merely considering. See pr-response.md, Comment 4.
+
+    film_id updated to String(36) UUID to match the main-branch refactor
+    that migrated Film IDs from integer to UUID. See pr-response.md, Comment 6.
+    """
+    id = db.Column(db.String(36), primary_key=True, default=generate_uuid)
+    user_id = db.Column(db.String(36), db.ForeignKey("user.id"), nullable=False)
+    film_id = db.Column(db.String(36), db.ForeignKey("film.id"), nullable=False)
+    date_added = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    public = db.Column(db.Boolean, default=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "film_id": self.film_id,
+            "date_added": self.date_added.isoformat(),
+            "public": self.public,
+        }
