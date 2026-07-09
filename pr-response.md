@@ -1,7 +1,10 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+I used AI as a coding assistant in a few specific ways:
+- Codebase orientation: located the watchlist service + route call sites and confirmed all references were updated after renaming `save_to_watchlist()` → `add_to_watchlist()`.
+- Pattern matching: read `add_to_collection()` and mirrored its deduplication approach in `add_to_watchlist()` (query for an existing row and raise a specific error instead of inserting duplicates).
+- Workflow verification: sanity-checked rebase steps and confirmed the branch had no merge commits and that commit messages followed conventional commit format.
 
 ## Comment 1 — Rename
 **What I did:**
@@ -56,4 +59,22 @@ Confirmed there are no merge commits in branch history via `git log --oneline --
 ![git log --oneline output](git-log-oneline.png)
 
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+This PR adds a Watchlist feature that lets a user save films they want to watch later and retrieve their saved list.
+
+Design decisions:
+- Default visibility: new watchlist items default to `public=True` to optimize for low-friction saving + easy sharing/discovery, while acknowledging the privacy tradeoff of defaulting to private.
+- Sort order: the watchlist endpoint returns items sorted by `date_added` (newest-first) to optimize for recency and make newly-added items immediately visible.
+
+Manual test steps:
+1. Start the server: `python app.py`.
+2. Create or identify a valid `user_id` and `film_id` (UUID) that exists in the database.
+3. Add a film to the watchlist:
+   - `POST /watchlist/<user_id>/add`
+   - JSON body: `{ "film_id": "<film_uuid>" }`
+   - Expect: `201` and a JSON watchlist entry.
+4. Add the same film again:
+   - Repeat the same POST.
+   - Expect: conflict response (deduplication prevents duplicates).
+5. View the watchlist:
+   - `GET /watchlist/<user_id>`
+   - Expect: `200` and a list of films including watchlist metadata (`date_added`, `public`), sorted newest-first.
