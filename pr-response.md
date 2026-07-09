@@ -21,9 +21,10 @@ I modeled the logic after `add_to_collection()` in `services/collection_service.
 
 ## Comment 3 — Missing Test
 **What I did:**
+Added `tests/test_watchlist.py` with a test for `add_to_watchlist()` using a nonexistent `film_id`.
 
 **How I verified:**
-
+I modeled the test after `test_add_to_collection_nonexistent_film_raises` in `tests/test_collection.py`. The test uses a fake UUID and confirms `add_to_watchlist()` raises `FilmNotFoundError`. I ran `pytest tests/test_watchlist.py -v` and `pytest tests/ -v`, and all tests passed.
 ---
 
 ## Comment 4 — Default Visibility
