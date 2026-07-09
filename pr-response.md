@@ -53,5 +53,7 @@ Then I committed those UUID fixes and re-ran `git fetch origin` + `git rebase or
 **How I verified no conflict remains:**
 Confirmed there are no merge commits in branch history via `git log --oneline --merges origin/main..HEAD` (no output) and ran `pytest -q` (all tests passing).
 
+![git log --oneline output](git-log-oneline.png)
+
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
