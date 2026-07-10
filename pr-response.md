@@ -20,8 +20,9 @@ Note: unlike `CollectionEntry`, the `WatchlistEntry` model has no DB-level `Uniq
 
 ## Comment 3 — Missing test
 
-**What I did:**
-**How I verified:**
+**What I did:** Created `tests/test_watchlist.py` and added `test_add_to_watchlist_nonexistent_film_raises`, the watchlist equivalent of `test_add_to_collection_nonexistent_film_raises` in `tests/test_collection.py`. It reuses the same fixture structure — an `app` fixture backed by an in-memory SQLite DB and a `sample_user` fixture — and the same assertion structure: call `add_to_watchlist` with a `film_id` that isn't in the DB and assert it raises `FilmNotFoundError` (rather than surfacing a raw database error). I used the same fake UUID sentinel (`00000000-0000-0000-0000-000000000000`) the collection test uses, so the test already matches the post-rebase UUID world (Comment 6).
+
+**How I verified:** Ran `pytest tests/test_watchlist.py -v` — the new test passes. Also ran the full suite (`pytest tests/`) to confirm nothing else regressed: 5 passed.
 
 ## Comment 4 — Default visibility
 
