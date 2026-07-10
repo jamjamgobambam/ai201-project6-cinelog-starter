@@ -12,8 +12,11 @@
 
 ## Comment 2 — Deduplication
 
-**What I did:**
-**How I verified:**
+**What I did:** Added deduplication to `add_to_watchlist()` following the exact pattern used by `add_to_collection()` in `services/collection_service.py`. Concretely: (1) introduced an `AlreadyInWatchlistError` exception mirroring `AlreadyInCollectionError`; (2) before inserting, the service now checks for an existing `WatchlistEntry` with the same `(user_id, film_id)` and raises `AlreadyInWatchlistError` instead of silently creating a second row; (3) updated the `add_film` handler in `routes/watchlist/watchlist.py` to catch that error and return **409 Conflict**, matching how the collection route responds. While wiring the handler I also caught the already-imported `FilmNotFoundError` and returned **404** — the handler previously imported it but never caught it, so an invalid `film_id` would have surfaced as a 500. The endpoint's error contract now matches the collection endpoint's.
+
+Note: unlike `CollectionEntry`, the `WatchlistEntry` model has no DB-level `UniqueConstraint`. I deliberately kept the fix at the service layer to mirror `add_to_collection` (which also relies on the service-level check) and to avoid touching `models.py`, which is the file affected by the incoming UUID rebase (Comment 6). Adding a DB constraint would be a reasonable follow-up but is out of scope for a behavior-matching dedup fix.
+
+**How I verified:** Drove the endpoint end-to-end with the Flask test client against an in-memory DB: seeded a user and a film, then POSTed to `/watchlist/<user_id>/add` three times — first add returned **201**, an identical second add returned **409** with the "already on this user's watchlist" message, and a POST with a nonexistent `film_id` returned **404**. This confirms both the dedup guard and the corrected error responses.
 
 ## Comment 3 — Missing test
 
