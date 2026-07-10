@@ -46,9 +46,19 @@ Note: unlike `CollectionEntry`, the `WatchlistEntry` model has no DB-level `Uniq
 
 ## Comment 6 — Rebase
 
-**What conflicted:**
+**What conflicted:** Interestingly, `git rebase origin/main` reported **no textual merge conflict** — it "Successfully rebased" on the first try. That is itself the trap. The refactor on main (`refactor: migrate film IDs from integer to UUID`) changed **only `models.py`**, and my feature branch never modified `models.py` (the `WatchlistEntry` model happened to live in the initial commit, not in a feature commit). Because git had no competing change to flag, it silently adopted main's entire `models.py` — which is the *pre-watchlist* version and therefore **does not contain `WatchlistEntry` at all**. So the rebase left the branch in a state that imports cleanly at the git level but is broken at runtime: `WatchlistEntry` had vanished, and the whole app failed to import (`ImportError: cannot import name 'WatchlistEntry' from 'models'`), taking down every test with it. On top of that, main's refactor changed `Film.id` and the foreign keys from `Integer` to `String(36)` UUIDs, while my watchlist code still documented `film_id` as an integer.
+
 **How I resolved it:**
+1. **Re-added the `WatchlistEntry` model to `models.py`**, adapted to the new schema: `film_id` is now `db.String(36)` with a `ForeignKey("film.id")` (UUID), matching `Film.id` and `CollectionEntry.film_id` post-refactor — not the old `db.Integer`. The rest of the model (UUID primary key, `user_id`, `date_added`, `public=True`) was restored as it was in the PR.
+2. **Updated the stale integer references** the refactor invalidated: the `add_to_watchlist` docstring (`film_id (int): … pre-refactor` → `film_id (str): UUID of the film.`) and the route's body doc (`{ "film_id": <int> }` → `{ "film_id": "<uuid>" }`). No executable code needed changing — the service passes `film_id` straight through to `db.session.get(Film, film_id)` and `filter_by`, so it works with UUID strings as-is.
+
+The rebase produced a **linear history with no merge commits** — the only merge commit in view (`bbe206c`) belongs to `main`, not to my branch's commits.
+
 **How I verified no conflict remains:**
+- `git log --oneline --graph` shows my 7 commits replayed linearly on top of `origin/main`, no merge commit among them.
+- App now imports cleanly (`create_app()` succeeds — the previous `ImportError` is gone).
+- Full test suite: **5 passed**.
+- End-to-end against the UUID schema via the test client: created a `Film` whose `id` is a 36-char UUID string, then `POST /watchlist/<user_id>/add` returned **201** with the UUID echoed back, a duplicate returned **409**, a nonexistent film id returned **404**, and `GET /watchlist/<user_id>` returned **200** with the added film. Confirms UUID film IDs flow correctly through add, dedup, and retrieval.
 
 ## PR Description
 
