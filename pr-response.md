@@ -62,4 +62,51 @@ The rebase produced a **linear history with no merge commits** — the only merg
 
 ## PR Description
 
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+### What this feature does
+
+Adds a **watchlist** to CineLog so users can save films they want to watch later, separate from the collection of films they've already watched. It introduces a `WatchlistEntry` model and two service functions — `add_to_watchlist()` and `get_watchlist()` — exposed through a new blueprint with `POST /watchlist/<user_id>/add` (save a film) and `GET /watchlist/<user_id>` (list a user's watchlist, newest first). The endpoints reject duplicates and unknown films with proper HTTP status codes, mirroring the existing collection feature.
+
+### Design decisions
+
+- **Watchlists default to public (`public=True`)** — an intentional, community-first choice, since CineLog's core value is discovery. The tradeoff (a "want to watch" list is intent data some users won't expect to be visible) is accepted with mitigations: the field is per-entry, and the default should be disclosed at first use. Full argument in **Comment 4** above.
+- **Watchlists are ordered newest-first (`date_added` desc)**, not alphabetical — recency matches how users act on a watchlist, and it keeps the endpoint consistent with `GET /collection`. Full argument in **Comment 5** above.
+- **Deduplication is enforced at the service layer** (raising `AlreadyInWatchlistError` → 409), mirroring `add_to_collection()`, rather than via a DB constraint — see **Comment 2**.
+
+### How to manually test end to end
+
+There is no admin endpoint for creating users/films, so seed one of each in a shell, then exercise the API:
+
+```bash
+# 1. Start the app
+python app.py
+
+# 2. In a second shell, seed a user and a film, printing their UUIDs
+python - <<'PY'
+from app import create_app, db
+from models import User, Film
+app = create_app()
+with app.app_context():
+    u = User(username="ada", email="ada@example.com")
+    f = Film(title="Arrival", year=2016, genre="Sci-Fi")
+    db.session.add_all([u, f]); db.session.commit()
+    print("USER_ID =", u.id)
+    print("FILM_ID =", f.id)
+PY
+
+# 3. Add the film to the watchlist (expect 201)
+curl -s -X POST localhost:5000/watchlist/<USER_ID>/add \
+  -H 'Content-Type: application/json' -d '{"film_id": "<FILM_ID>"}'
+
+# 4. Add the same film again (expect 409 — duplicate rejected)
+curl -s -X POST localhost:5000/watchlist/<USER_ID>/add \
+  -H 'Content-Type: application/json' -d '{"film_id": "<FILM_ID>"}'
+
+# 5. Add a nonexistent film (expect 404)
+curl -s -X POST localhost:5000/watchlist/<USER_ID>/add \
+  -H 'Content-Type: application/json' -d '{"film_id": "00000000-0000-0000-0000-000000000000"}'
+
+# 6. View the watchlist, newest first (expect 200 with Arrival)
+curl -s localhost:5000/watchlist/<USER_ID>
+```
+
+Automated coverage lives in `tests/test_watchlist.py`; run the full suite with `pytest tests/`.
