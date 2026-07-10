@@ -26,9 +26,11 @@ Note: unlike `CollectionEntry`, the `WatchlistEntry` model has no DB-level `Uniq
 
 ## Comment 4 — Default visibility
 
-**My position:**
-**Reasoning:**
-**Tradeoff acknowledged:**
+**My position:** Keep `public=True` as the default for `WatchlistEntry`, but make it a *documented, intentional* default rather than an inherited one. The default stays, but the reasoning below is now the record of why.
+
+**Reasoning:** CineLog is, by its own README, "a community film tracking app." The product's core value is social: seeing what other people are watching and want to watch, discovering films through other users, and the network effects that come from a large pool of visible activity. A watchlist is the most natural surface for that discovery — it's a forward-looking signal ("here's what I'm excited to see") that is genuinely useful to others, arguably more so than a backward-looking collection. If watchlists defaulted to private, the community/discovery features would start life empty: almost no one flips a default, so a private default effectively means "discovery is off unless users go out of their way to turn it on." That guts the feature we're actually building. So the behavior I'm optimizing for is **frictionless community discovery** — a new user's watchlist contributes to the shared experience immediately, without requiring them to find and toggle a setting first.
+
+**Tradeoff acknowledged:** The real cost of a public default is that a "want to watch" list is *intent* data, and some users won't expect their intent to be visible — the classic principle-of-least-astonishment concern. A wrong-public default is also asymmetric: it discloses data that's awkward to un-disclose, whereas a wrong-private default only costs a little discovery reach. I'm accepting that tradeoff deliberately, on the condition that it's mitigated rather than ignored: (1) the field is per-entry, so a user can mark any individual film private; (2) the default must be surfaced honestly at the moment of first use (onboarding copy / an inline note on the add screen), so "public" is a disclosed choice, not a surprise; and (3) I'd support adding a one-time account-level "make my watchlist private by default" preference as a fast follow. If we later find that users are consistently surprised by visibility — or if we add features (e.g., private notes) that raise the stakes of disclosure — I'd revisit and flip the default to private. For now, given the community-first product goal and the mitigations above, an intentional public default is the right call.
 
 ## Comment 5 — Sort order
 
