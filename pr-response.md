@@ -34,9 +34,15 @@ Note: unlike `CollectionEntry`, the `WatchlistEntry` model has no DB-level `Uniq
 
 ## Comment 5 — Sort order
 
-**My position:**
-**Reasoning:**
-**Engagement with reviewer's point:**
+**My position:** I agree with the maintainer. Changed `get_watchlist()` to order by `WatchlistEntry.date_added.desc()` (newest first) instead of `Film.title.asc()` (alphabetical).
+
+**Reasoning:** A watchlist is intent data — the reason a user opens it is usually "what did I just decide I want to watch?" Recency-first surfaces exactly that at the top, so the most relevant rows require no scrolling. It also makes the watchlist consistent with `get_collection()`, which already returns newest-first; two "list of a user's films" endpoints ordering differently would be a needless surprise for API consumers and for anyone reading the two services side by side. As a bonus, ordering by `date_added` let me drop the `.join(Film)` the alphabetical version needed, so the query is simpler.
+
+**Engagement with reviewer's point:** The maintainer's argument — "most users want to see what they added recently" — is the right one, and I'm not just deferring to it: recency beats alphabetical here specifically because a watchlist is short-lived, action-oriented intent, unlike a reference catalog where alphabetical aids lookup. The one place alphabetical wins is findability on a very long list ("where's *Amelie*?"), but that's better served by search/filter than by making it the default sort, and no such long-list use case exists yet. If it emerges, the right answer is an optional `?sort=title` parameter layered on top of the recency default — not flipping the default. So: recency as the default, with a clear, non-breaking path to add alphabetical as an option later.
+
+**Bug found while verifying this change (flagging for your awareness):** Exercising `get_watchlist()` end-to-end revealed it was already broken independent of sort order — it called `entry.film.to_dict()`, but `WatchlistEntry` has no `film` relationship (only `CollectionEntry` gets a `film` backref from `Film.collection_entries`), so the endpoint raised `AttributeError` on any non-empty watchlist. Since an ordering change to a function that always crashes isn't verifiable, I fixed the retrieval in the same edit by resolving the film with `db.session.get(Film, entry.film_id)` — the same lookup `add_to_watchlist()` already uses. This keeps the fix inside `watchlist_service.py` and touches no models. (An arguably cleaner alternative is to add a `watchlist_entries` relationship on `Film` so `entry.film` works like it does for collections; I avoided that to keep the change out of `models.py`, which the UUID rebase in Comment 6 already touches.)
+
+**How I verified:** Seeded a user with two watchlist entries added on different dates and confirmed `get_watchlist()` returns the more recently added film first (not alphabetical), that each row now contains real film data instead of raising, and that an empty watchlist returns `[]`. Full suite: 5 passed.
 
 ## Comment 6 — Rebase
 
