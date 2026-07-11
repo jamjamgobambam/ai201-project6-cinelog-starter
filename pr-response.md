@@ -1,11 +1,61 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+1. I asked AI: Can you explain the project structure's flow? Looking at app.py, I don't see it calling watchlist_service.py or collection_service.py. How does the app start?
+
+This is the response I got back from Claude:
+
+Great question — and the answer is that app.py never calls the services directly, and it's not supposed to. This is a classic layered Flask architecture where each layer only talks to the one directly below it. Here's the shape:
+
+The layers
+
+app.py                    ← application factory: wires everything together
+  │  registers blueprints
+  ▼
+routes/*.py               ← HTTP layer: URLs, request parsing, status codes
+  │  calls service functions
+  ▼
+services/*_service.py     ← business logic: rules, validation, dedup
+  │  queries/commits via
+  ▼
+models.py + db            ← data layer: SQLAlchemy models & the database
+The services are called by the routes, not by app.py. That's the link you were missing.
+
+How the app actually starts
+Entry point — app.py:37–39. Running python app.py hits the if __name__ == "__main__": block, which calls create_app() and then app.run(debug=True). (In tests, create_app(config=...) is called instead — same factory, different config.)
+
+The factory builds the app — create_app():
+
+Creates the Flask app and sets config (DB URL, secret key) — lines 11–19
+db.init_app(app) binds the shared SQLAlchemy instance (defined at app.py:7) to this app — line 21
+Imports and registers the three blueprints — lines 23–29. This is where the route modules get connected, each under a URL prefix:
+films_bp → /films
+collection_bp → /collection
+watchlist_bp → /watchlist
+db.create_all() creates any missing tables — line 32
+Blueprints pull in the services — when app.py imports a route module, that module imports its service at the top. For example routes/collection.py:8–14 imports add_to_collection, remove_from_collection, etc. So the service does get loaded — transitively, through the route module, not through app.py.
+
+I also encountered errors when running Flask. 
+
+![alt text](<instance/images/flask error.png>)
+
+It helped me to resolve the errors so I could test the endpoints. 
 
 ## Comment 1 — Rename
 **What I did:**
+
+As suggested by the PR reviewer, I changed the name of save_to_watchlist() to add_to_watchlist(). I also changed the references to this function throughout the repository, so that I could test the endpoints.
+
 **How I verified:**
+
+I submitted a post request with a film id in body and user id in url to add a film_id to user's watchlist.
+
+![alt text](instance/images/add_to_watchlist.png)
+
+I then verified that it was in user's watchlist:
+
+![alt text](<instance/images/users watchlist.png>)
+
 
 ## Comment 2 — Deduplication
 **What I did:**
