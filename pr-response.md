@@ -2,6 +2,7 @@
 
 ## AI Usage
 <!-- Fill in at the end — how you used AI tools during this project -->
+- After drafting my Comment 5 (sort order) argument, I asked Claude to red-team it: "What counterargument would a careful code reviewer raise against this position? What tradeoff am I not acknowledging?" It flagged that (1) the consistency-with-collection argument conflates two different domain concepts (a watched-log vs. a pending-intent queue), (2) my "dedup makes alphabetical moot" point only knocks down the weaker duplicate-scanning justification, not the stronger "alphabetical is how people naturally browse" one, and (3) I hadn't acknowledged that recency-first ordering risks burying older watchlist entries so they never get watched — arguably worse for the feature's actual purpose than the findability cost I did name. I have not yet revised the Comment 5 write-up to incorporate this feedback.
 
 ## Comment 1 — Rename
 **What I did:** Renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_service.py` to match the `verb_to_noun` convention already used by `add_to_collection()` / `remove_from_collection()`. To find every call site, I ran a project-wide search (`grep -rn "save_to_watchlist" --include="*.py" .`) rather than relying on memory of where it was used. That turned up one file, `routes/watchlist/watchlist.py`, with two references: the import statement and the call inside `add_film()`. Updated both.
@@ -23,9 +24,10 @@
 **Gap worth flagging:** Right now this tradeoff isn't even user-controllable — `add_to_watchlist(user_id, film_id)` has no `public` parameter, so every entry is created with the model default and there's no endpoint to override it per-entry. Defaulting to `True` is more defensible if we also ship a way to set an item (or the whole watchlist) to private; otherwise "default" and "only" visibility are the same thing, which is a harder position to hold.
 
 ## Comment 5 — Sort order
-**My position:**
-**Reasoning:**
-**Engagement with reviewer's point:**
+**My position:** Implemented the maintainer's preference — `get_watchlist()` now sorts by `date_added` descending (newest first), matching `get_collection()`. Changed `services/watchlist_service.py` from `.join(Film).order_by(Film.title.asc())` to `.order_by(WatchlistEntry.date_added.desc())` (no join needed anymore, same pattern as the collection query).
+**Engagement with reviewer's point:** The maintainer's implicit argument is consistency: `get_collection()` already sorts newest-first, and a second endpoint in the same API sorting by a completely different axis (alphabetical) is a surprising inconsistency for anyone consuming both endpoints — you'd have to remember which list behaves which way. There's also a real usability case for recency here specifically: a watchlist skews toward "what did I just decide I want to watch," so surfacing the newest additions at the top matches the way people actually use the feature (decide, add, watch soon), rather than making them scroll through an alphabetical list to find what they just added.
+**Reasoning against alphabetical:** The original argument for alphabetical would have been "makes it easy to scan and check whether a title is already on the list before adding it." That justification is weaker now than when the code was first written — as of Comment 2, `add_to_watchlist()` enforces server-side deduplication (`AlreadyInWatchlistError`), so a user can't create a duplicate entry even if they can't easily eyeball the list first. That removed the main practical reason to prefer alphabetical, which is part of why I'm siding with the maintainer here rather than defending the original choice.
+**Tradeoff acknowledged:** Alphabetical sort is still strictly better if the watchlist grows very large and a user wants to jump to a specific title (e.g., "is Dune on here?") — date-added order makes that a linear scan instead of a scan-by-eye of a sorted list. That's a real cost for power users with long watchlists, but it's better solved with client-side sort/filter or search (a future `?sort=title` param) than by picking alphabetical as the one and only server-side order.
 
 ## Comment 6 — Rebase
 **What conflicted:**
