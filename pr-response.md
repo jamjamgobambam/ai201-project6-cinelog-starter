@@ -59,7 +59,14 @@ I then verified that it was in user's watchlist:
 
 ## Comment 2 — Deduplication
 **What I did:**
+
+I added in an AlreadyInWatchlistError in watchlist_service.py, imported it in to watchlist.py, and added a try except block to catch FilmNotFoundError and AlreadyInWatchlistError in same file. 
+
 **How I verified:**
+
+I sent a post request to endpoint to add to user's watchlist, then sent again and received this error message back. 
+
+![alt text](<instance/images/already in watchlist.png>)
 
 ## Comment 3 — Missing test
 **What I did:**
