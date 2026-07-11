@@ -63,8 +63,37 @@ I initially considered keeping alphabetical ordering because it can make large l
 I agree with the reviewer's observation that users generally want to see what they recently added first. I also noticed that the existing collection feature already uses newest-first ordering, so using `date_added` makes watchlists and collections behave consistently across CineLog.
 ## Comment 6 — Rebase
 **What conflicted:**
+While rebasing my `feature/watchlist` branch onto the updated `main` branch, the main conflict was caused by the `.gitignore` file being added both on my feature branch and in the updated `main` branch. The two versions had overlapping entries, specifically around virtual environment and cache files. I also had to ensure the watchlist service changes aligned with the UUID migration that had already merged into `main`, since film IDs were changed from integers to UUID strings.
 **How I resolved it:**
-**How I verified no conflict remains:**
+I resolved the `.gitignore` conflict by keeping the required ignore patterns from both versions, including environment files, databases, Python caches, pytest cache, and virtual environments. For the watchlist code, I updated the implementation to follow the UUID-based model from `main`, using `db.session.get(Film, film_id)` and treating film IDs as UUID strings instead of integers. After resolving the conflicts, I staged the resolved files and continued the rebase with `git rebase --continue`.
 
+**How I verified no conflict remains:**
+I verified the rebase completed successfully with no remaining conflicts by checking that Git reported:
+`Successfully rebased and updated refs/heads/feature/watchlist.`
+I also confirmed the final commit history using `git log --oneline --graph` and verified there were no merge commits introduced by the rebase. Finally, I ran the full test suite with `pytest tests/ -v` and confirmed all tests passed.
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+This PR adds a watchlist feature to CineLog, allowing users to save films they want to watch. The implementation introduces watchlist service logic, REST endpoints, and tests following the existing collection feature patterns.
+
+### Feature Overview
+- Added watchlist model and endpoints for adding and retrieving films.
+- Renamed `save_to_watchlist()` to `add_to_watchlist()` to follow the project's verb-to-noun naming convention.
+- Added duplicate protection so users cannot add the same film to their watchlist multiple times.
+- Added validation to raise `FilmNotFoundError` when a requested film does not exist.
+- Updated the feature to work with the UUID-based film IDs introduced in the main branch refactor.
+
+### Design Decisions
+
+**Default visibility**
+The watchlist currently defaults to public visibility because CineLog is designed around discovering and sharing film activity. A public default allows users to participate in the community experience without requiring additional configuration. However, I recognize that some users may prefer private lists, so this decision should be revisited if privacy-focused features become a larger part of the application.
+
+**Watchlist ordering**
+I kept the watchlist behavior aligned with the maintainer's recommendation of ordering by date added. This better matches user expectations for a personal watchlist because recently saved films are usually the most relevant items a user wants to see. Alphabetical ordering can make browsing easier for large libraries, but it does not prioritize recent user intent.
+
+### Manual Testing Steps
+I verified the feature by:
+1. Running the Flask application locally.
+2. Testing watchlist endpoints using REST requests.
+3. Running the complete automated test suite:
+
+```bash
+pytest tests/ -v
