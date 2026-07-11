@@ -1,4 +1,6 @@
 # PR Response Doc — CineLog Watchlist Feature
+<img width="1418" height="406" alt="image" src="https://github.com/user-attachments/assets/7dbd4880-b1a6-4dfc-a9a9-af353b7e36f3" />
+
 
 ## AI Usage
 I used AI tools primarily for codebase orientation and verification. I used them to help understand existing project patterns before making changes, especially by comparing the watchlist implementation with the existing collection service and tests. I verified all suggestions against the actual CineLog codebase before applying changes. The final implementation decisions, code changes, and design choices were based on the project's existing conventions and requirements.
