@@ -39,8 +39,14 @@ Ran pytest tests/ -v to verify logic is unaffected
 ## Comment 4 — Default visibility
 
 **My position:**
+1. Keep `public=True` as the default for new watchlist entries.
 
 **Reasoning:**
+1. CineLog is a community film tracking app, so a watchlist can help with discovery and sharing.
+2. When a user adds a film to a watchlist, they are saying they want to watch it later, which can be useful for friends or other users looking at their profile.
+3. Keeping it public by default avoids making users manually change visibility every time they want their watchlist to be shared.
+4. I considered private by default because watchlists can reveal interests the user has not watched or rated yet.
+5. The disadvantage I accept is that public watchlist items have privacy risk, so the app should make the visibility clear to the user.
 
 ## Comment 5 — Sort order
 
@@ -62,15 +68,43 @@ Ran pytest tests/ -v to verify logic is unaffected
 ## Comment 6 — Rebase
 
 **What conflicted:**
+1. `models.py` conflicted because `main` migrated film IDs from integers to UUIDs.
+2. The watchlist branch added `WatchlistEntry` using the older film ID structure.
+3. The rebase needed to keep the new UUID model structure while preserving the watchlist feature.
 
 **How I resolved it:**
+1. Kept the post-refactor UUID version of `Film.id`.
+2. Updated `WatchlistEntry.film_id` to use `db.String(36)` and reference `film.id`.
+3. Kept the watchlist relationships on `User` and `Film` so `entry.user` and `entry.film` still work.
+4. Kept the watchlist service and route files, and updated the code comments to match UUID film IDs.
 
 **How I verified no conflict remains:**
+1. Searched for merge conflict markers and found none.
+2. Ran the collection and watchlist tests.
+3. Confirmed all 8 tests pass.
 
 ## PR Description
 
 ### Feature overview
+1. Adds a watchlist feature so users can save films they want to watch later.
+2. Adds a `WatchlistEntry` model connected to users and films.
+3. Adds watchlist service logic for adding films, preventing duplicates, checking missing films, and returning a user's watchlist.
+4. Adds watchlist routes for adding to and viewing a user's watchlist.
 
 ### Design decisions
+1. Watchlist entries are public by default because CineLog is a community film tracking app.
+2. Watchlist results are sorted newest-added first because recent additions better show what the user is currently interested in watching.
+3. Duplicate watchlist entries are rejected so a user cannot add the same film more than once.
+4. Watchlist film IDs use UUIDs to match the post-refactor `Film` model on `main`.
 
 ### Manual testing instructions
+1. Run the app with `python app.py`.
+2. Use an existing user ID and film UUID from the local database.
+3. Send `POST /watchlist/<user_id>/add` with body `{ "film_id": "<film_uuid>" }`.
+4. Send `GET /watchlist/<user_id>` and confirm the film appears with `date_added` and `public`.
+5. Add another film and confirm the newest added film appears first.
+6. Run `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3.11 -m pytest tests/ -v` and confirm all tests pass.
+
+## Final Commit History
+
+![Git log showing conventional commits](docs/git-log.png)
