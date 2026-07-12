@@ -1,6 +1,7 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
+Used Copilot to draft and tighten the PR response language, then checked the implementation and tests in the repo to keep the wording aligned with the actual behavior.
 
 ## Comment 1 — Rename
 
@@ -28,16 +29,18 @@ Ran pytest tests/ -v to verify logic is unaffected
 ## Comment 3 — Missing test
 
 **What I did:**
+1. Followed a similar structural model for testing inspired by `test_add_to_collection_nonexistent_film_raises` in test_collection.py
+2. Added checks testing the function `add_to_watchlist(user_id, nonexistent_film_id)` in watchlist_service.py produces the same expected behavior as the collection service.
 
 **How I verified:**
+1. Ran the watchlist and collection test suites and confirmed the new nonexistent-film test passes.
+2. Verified the failure path raises `FilmNotFoundError` instead of a database error.
 
 ## Comment 4 — Default visibility
 
 **My position:**
 
 **Reasoning:**
-
-**Tradeoff acknowledged:**
 
 ## Comment 5 — Sort order
 
