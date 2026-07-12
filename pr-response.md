@@ -22,7 +22,16 @@ Used `curl` command to add the same `POST /watchlist/<user_id>/add` with `Body: 
 
 ## Comment 3 — Missing test
 **What I did:**
+Added comprehensive test coverage for the watchlist feature to match the patterns from test_collection.py:
+- `test_add_to_watchlist_nonexistent_film_raises` — Ensures FilmNotFoundError is raised when trying to add a non-existent film
+- `test_get_watchlist_returns_films` — Verifies that get_watchlist() returns all films added to a user's watchlist
+- `test_get_watchlist_returns_empty_for_no_entries` — Verifies empty list is returned for users with no watchlist entries
+- `test_get_watchlist_sorted_by_title` — Verifies films are sorted alphabetically by title as per the service implementation
+
+Also added the missing `watchlist_entries` relationship to the Film model so the get_watchlist() service could access films via `entry.film`.
+
 **How I verified:**
+Ran `pytest tests/test_watchlist.py -v` — all 6 tests pass. Also ran `pytest tests/` to verify all 10 tests (collection + watchlist) pass without conflicts.
 
 ## Comment 4 — Default visibility
 **My position:**
