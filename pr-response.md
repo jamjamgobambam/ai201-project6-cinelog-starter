@@ -35,13 +35,20 @@ watchlist_bp → /watchlist
 db.create_all() creates any missing tables — line 32
 Blueprints pull in the services — when app.py imports a route module, that module imports its service at the top. For example routes/collection.py:8–14 imports add_to_collection, remove_from_collection, etc. So the service does get loaded — transitively, through the route module, not through app.py.
 
-I also encountered errors when running Flask. 
+2. I also encountered errors when running Flask. 
 
 ![alt text](<instance/images/flask error.png>)
 
 It helped me to resolve the errors so I could test the endpoints. 
 
+3. When I moved to correct the test file, I received this error. 
+
+![alt text](<instance/images/testing errros.png>)
+
+Somehow the changes I had made to change add_to_watchlist() had been reverted to save_to_watchlist(). Claude helped me identify the error and fix them.  
+
 ## Comment 1 — Rename
+
 **What I did:**
 
 As suggested by the PR reviewer, I changed the name of save_to_watchlist() to add_to_watchlist(). I also changed the references to this function throughout the repository, so that I could test the endpoints.
@@ -70,12 +77,29 @@ I sent a post request to endpoint to add to user's watchlist, then sent again an
 
 ## Comment 3 — Missing test
 **What I did:**
+
+Added condition to existing text that if FilmNotFoundError was raised, the film was not persisted to database. 
+
 **How I verified:**
+
+I ran tests and verified that they are all passing. 
+![alt text](<instance/images/tests passed.png>)
+
 
 ## Comment 4 — Default visibility
 **My position:**
+
+Watchlist entries should default to `public=False` (private). I changed the model default from `True` to `False`.
+
 **Reasoning:**
+
+The cost of the two possible wrong defaults is asymmetric. A wrongly-public list leaks personal data irreversibly — once a list has been seen, indexed, or cached, flipping it to private later doesn't un-expose it. A wrongly-private list only costs the user one click to share, and is fully reversible. When one failure mode leaks data permanently and the other just adds a click, the safe default is private.
+
+Watchlist data is also *intent* data (what someone *wants* to watch, not just what they watched), which can reveal sensitive things about a person. And privacy-by-default is the regulatory/industry norm — GDPR Art. 25 ("data protection by default") treats sharing personal data as something users should opt *into*, not out of. `public=True` read as an inherited default rather than an intentional choice, which is exactly what the reviewer flagged.
+
 **Tradeoff acknowledged:**
+
+If CineLog is meant to be a social/discovery-first product, private-by-default adds friction to the core sharing loop and dampens network effects. I accept this because sharing can always be enabled later via an explicit opt-in (a "Make public" action or an onboarding prompt), whereas trust lost from exposing users' data by default cannot be recovered. Separately worth revisiting later: `public` is a per-entry flag, so visibility currently lives on each film rather than on the list/user as a whole.
 
 ## Comment 5 — Sort order
 **My position:**

@@ -8,7 +8,7 @@ before writing your own tests for the watchlist feature (see Comment 4).
 
 import pytest
 from app import create_app, db
-from models import User, Film, CollectionEntry
+from models import User, Film, CollectionEntry, WatchlistEntry
 from services.collection_service import (
     add_to_collection,
     remove_from_collection,
@@ -16,6 +16,10 @@ from services.collection_service import (
     FilmNotFoundError,
     AlreadyInCollectionError,
     NotInCollectionError,
+)
+from services.watchlist_service import (
+    add_to_watchlist,
+    AlreadyInWatchlistError,
 )
 
 
@@ -95,16 +99,23 @@ def test_add_to_collection_duplicate_raises(app, sample_user, sample_film):
 
 # ── Nonexistent film ─────────────────────────────────────────────────────────
 
-def test_add_to_collection_nonexistent_film_raises(app, sample_user):
+def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
     """
     Adding a film_id that doesn't exist in the database should raise
-    FilmNotFoundError, not a database integrity error.
+    FilmNotFoundError, not a database integrity error — and should not
+    create a WatchlistEntry.
     """
     with app.app_context():
         fake_film_id = "00000000-0000-0000-0000-000000000000"
 
         with pytest.raises(FilmNotFoundError):
-            add_to_collection(user_id=sample_user, film_id=fake_film_id)
+            add_to_watchlist(user_id=sample_user, film_id=fake_film_id)
+
+        # Nothing should have been persisted.
+        count = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=fake_film_id
+        ).count()
+        assert count == 0
 
 
 # ── get_collection sort order ────────────────────────────────────────────────
