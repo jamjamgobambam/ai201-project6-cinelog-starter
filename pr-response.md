@@ -8,8 +8,8 @@
 **How I verified:** Ran `pytest tests/test_watchlist.py` to verify the watchlist service is still working as expected.
 
 ## Comment 2 — Deduplication
-**What I did:**
-**How I verified:**
+**What I did:** Added deduplication to `add_to_watchlist()` in `services/watchlist_service.py`, following the same pattern as `add_to_collection()`. Defined an `AlreadyInWatchlistError` exception and, before inserting, query for an existing `WatchlistEntry` matching the same `(user_id, film_id)` — if one exists, raise `AlreadyInWatchlistError` instead of silently creating a duplicate. Also documented the new exception in the function docstring.
+**How I verified:** Added `tests/test_watchlist.py` and ran `pytest tests/test_watchlist.py` — 3 tests pass, including `test_add_to_watchlist_duplicate_raises`, which asserts the second add raises `AlreadyInWatchlistError` and that exactly one entry remains in the database.
 
 ## Comment 3 — Missing test
 **What I did:**
