@@ -95,3 +95,35 @@ def test_remove_from_watchlist_not_on_watchlist_raises(app, sample_user, sample_
     with app.app_context():
         with pytest.raises(NotInWatchlistError):
             remove_from_watchlist(user_id=sample_user, film_id=sample_film)
+
+
+# ── Visibility toggle ────────────────────────────────────────────────────────
+
+def test_add_to_watchlist_defaults_to_public(app, sample_user, sample_film):
+    """
+    Callers who don't pass `public` should get a public entry — the documented
+    default (see Comment 4).
+    """
+    with app.app_context():
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film)
+
+        assert entry.public is True
+
+
+def test_add_to_watchlist_respects_explicit_public_false(app, sample_user, sample_film):
+    """
+    Passing public=False should store a private entry, so callers can opt out
+    of the public default rather than being stuck with it.
+    """
+    with app.app_context():
+        entry = add_to_watchlist(
+            user_id=sample_user, film_id=sample_film, public=False
+        )
+
+        assert entry.public is False
+
+        # Verify the value actually persisted, not just set on the instance
+        in_db = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).first()
+        assert in_db.public is False
