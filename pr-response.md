@@ -128,9 +128,33 @@ Reasoning: The cost of the two possible wrong defaults is asymmetric — a wrong
 If CineLog is meant to be social/discovery-first, private-by-default adds friction to sharing. I accept this because sharing can be enabled later via explicit opt-in, whereas trust lost from leaking data by default cannot be recovered.
 
 ## Comment 5 — Sort order
+
 **My position:**
+
+I agree with the reviewer. I changed `get_watchlist()` to sort by `date_added` descending (most recently added first) instead of alphabetically by title. Previously it used `.order_by(Film.title.asc())`; it now uses `.order_by(WatchlistEntry.date_added.desc())`. I made the following changes to the codebase: 
+
+**models.py**
+I added a film relationship to WatchlistEntry.  
+film = db.relationship("Film", backref="watchlist_entries", lazy=True)
+
+**services/watchlist_service.py**  
+
+Sort order changed from Film.title.asc() → WatchlistEntry.date_added.desc(), so get_watchlist now returns most recently added first (matching get_collection's behavior). Docstring updated to say so.
+
+**tests/test_collection.py**  
+I added test_get_watchlist_returns_newest_first, mirroring the collection sort test: two entries with different date_added, asserting the newer one (Blade Runner) comes first.
+
 **Reasoning:**
+
+A watchlist is a running list of "things I just decided I want to watch," so recency matches how people actually use it — the film you added a minute ago is the one you're most likely thinking about, and it should be at the top rather than buried wherever it falls alphabetically. This also makes the watchlist consistent with the collection: `get_collection()` already returns newest-first, so both of a user's lists now behave the same way, which is less surprising. Alphabetical order is really only helpful for *looking something up* in a long list, which is a secondary use case and can be handled later with an explicit sort control if users ask for it.
+
 **Engagement with reviewer's point:**
+
+The reviewer's reasoning — "most users want to see what they added recently" — is exactly right and is the deciding factor here, so I didn't see it differently. The one nuance worth noting for the future is that recency-first is the best *default*, not necessarily the only option: for very long watchlists an alphabetical or filterable view could be a useful opt-in later. But as a default we're aligned, and the decision is now documented and implemented.
+
+**How I verified:**
+
+I updated `test_get_watchlist_returns_newest_first` (mirroring the existing collection sort test): it adds two entries with different `date_added` timestamps and asserts the newer one comes back first. All tests pass.
 
 ## Comment 6 — Rebase
 **What conflicted:**
