@@ -16,9 +16,11 @@
 **How I verified:** Ran `pytest tests/test_watchlist.py::test_add_to_watchlist_nonexistent_film_raises` `pytest tests/test_watchlist.py -v` — all passes.
 
 ## Comment 4 — Default visibility
-**My position:**
-**Reasoning:**
-**Tradeoff acknowledged:**
+**My position:** I'm keeping `public=True` as the default for a new `WatchlistEntry`, while keeping the field per-entry so any individual item can be made private at add time or later.
+
+**Reasoning:** CineLog is a social film app, not a private note-taking tool. The core loop we want to encourage is discovery: seeing what friends and other users intend to watch, comparing taste, and pulling recommendations off each other's lists. A watchlist is fundamentally a lower-stakes, forward-looking signal ("films I'm curious about") rather than a sensitive record of behavior — unlike, say, a viewing history, which is why the *collection* (films already watched, with ratings) is a reasonable candidate for stricter defaults but the watchlist is not. If watchlists defaulted to private, the vast majority of entries would stay private through inertia — most users never change a default — and the social graph would be starved of exactly the content that makes the product worth opening. Defaulting to public optimizes for the network effect and the shared-discovery behavior that is the whole reason a watchlist lives in a social app instead of a spreadsheet. It also matches the mental model users bring from comparable products (Letterboxd watchlists, Goodreads "want to read"), where a want-to-consume list is expected to be visible by default.
+
+**Tradeoff acknowledged:** The real cost is the principle of least surprise and data minimization. A privacy-conscious user who adds a film without inspecting the visibility flag may not expect that entry to be publicly associated with them, and visibility is hard to walk back once something has been seen, indexed, or screenshotted — you can flip the flag, but you can't un-share. A `public=False` default is the more conservative, more defensible privacy stance and is what I'd choose for anything resembling viewing history or ratings. I'm accepting the surprise risk here specifically because (a) a watchlist is intent, not behavior, so the sensitivity is low, and (b) the field is per-entry, so the escape hatch already exists. To close the gap I'd add two things before this ships widely: a clearly visible visibility toggle on the add-film UI (so the default is a choice the user sees, not one made silently for them), and an account-level "default new watchlist items to private" preference for users who want to opt out of the public default wholesale. That keeps the discovery-friendly default for the median user without trapping the privacy-conscious minority.
 
 ## Comment 5 — Sort order
 **My position:**
