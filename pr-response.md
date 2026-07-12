@@ -32,9 +32,22 @@
 **Note — bug found while implementing:** removing the old `.join(Film)` exposed that `WatchlistEntry` had no `film` relationship, so `entry.film.to_dict()` in `get_watchlist()` would have raised `AttributeError` on any non-empty watchlist regardless of sort order (the join enabled ordering by title but never populated `entry.film`). I added a `watchlist_entries`/`film` backref to the `Film` model, mirroring the existing `CollectionEntry` relationship, and added `test_get_watchlist_returns_newest_first`. Full suite: 8 passed.
 
 ## Comment 6 — Rebase
-**What conflicted:**
+**What conflicted:** After `git fetch origin` + `git rebase origin/main`, main had advanced with `refactor: migrate film IDs from integer to UUID`, which changed every film ID (and the `film_id` foreign keys that point at it) from `db.Integer` to `db.String(36)` UUIDs. My watchlist branch was written against the old integer scheme, so two kinds of conflict surfaced:
+
+1. A textual `add/add` conflict in `.gitignore` (both main and my branch added a `venv/` line) — trivial.
+2. The important one, which was *not* a textual conflict and is easy to miss: main's refactor rewrote `models.py` wholesale and, because main doesn't carry the watchlist feature, its version has **no `WatchlistEntry` model at all**. None of my branch commits modify `models.py` (the model was inherited from the initial commit), so the rebase resolved `models.py` to main's version and the `WatchlistEntry` class silently disappeared — leaving `services/watchlist_service.py` importing a model that no longer existed. On top of that, the watchlist code still referred to film IDs as integers in several places (`WatchlistEntry.film_id = db.Integer`, docstrings typed `film_id (int)` / `{ "film_id": <int> }`, and the nonexistent-film test used `film_id=999999`).
+
 **How I resolved it:**
+- Resolved the `.gitignore` add/add conflict by keeping the single `venv/` line.
+- Re-added the `WatchlistEntry` model to `models.py`, but with `film_id = db.Column(db.String(36), db.ForeignKey("film.id"))` (UUID) instead of the old `db.Integer`, so it matches main's UUID scheme. Kept the `watchlist_entries`/`film` backref on `Film`.
+- Updated the remaining integer-ID references to UUID: the `add_to_watchlist()` docstring (`film_id (int) … pre-refactor` → `film_id (str): UUID of the film`), the route body doc (`{ "film_id": <int> }` → `{ "film_id": "<uuid>" }`), and the test (`film_id=999999` → a UUID string `"00000000-0000-0000-0000-000000000000"`).
+- The rebase is a true rebase (`git rebase origin/main`), not a merge, so my seven feature commits now sit linearly on top of the current `origin/main` with no merge commit. The final UUID fix is one additional commit (`fix: use UUID film IDs in watchlist after rebase onto UUID main`).
+
 **How I verified no conflict remains:**
+- `git log --merges origin/main..HEAD` → empty, and `git rev-list --min-parents=2 origin/main..HEAD` → empty, confirming **no merge commits** in the branch's history (linear on top of `origin/main`).
+- `grep` for `Integer` / `(int)` / `<int>` / `999999` across the watchlist model, service, route, and test → no matches except an explanatory code comment noting the migration.
+- Imported the app and watchlist modules (`python -c "import app, models, services.watchlist_service, routes.watchlist.watchlist"`) to confirm the restored model resolves and nothing imports a missing symbol.
+- `pytest tests/` → **8 passed** (4 collection + 4 watchlist), confirming the watchlist feature works end-to-end against the UUID schema.
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
