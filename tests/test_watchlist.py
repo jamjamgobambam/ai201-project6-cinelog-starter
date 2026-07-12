@@ -43,6 +43,16 @@ def sample_user(app):
 
 
 @pytest.fixture
+def second_user(app):
+    """A second, unrelated user — used to prove watchlists don't bleed together."""
+    with app.app_context():
+        user = User(username="otheruser", email="other@example.com")
+        db.session.add(user)
+        db.session.commit()
+        return user.id
+
+
+@pytest.fixture
 def sample_film(app):
     """A film to use in tests."""
     with app.app_context():
@@ -127,3 +137,34 @@ def test_add_to_watchlist_respects_explicit_public_false(app, sample_user, sampl
             user_id=sample_user, film_id=sample_film
         ).first()
         assert in_db.public is False
+
+
+# ── Deduplication is per-user, not global (my chosen extra edge case) ─────────
+
+def test_deduplication_is_scoped_per_user(app, sample_user, second_user, sample_film):
+    """
+    Two different users must both be able to watchlist the SAME film.
+
+    The dedup check filters on (user_id, film_id). If it ever regressed to
+    filtering on film_id alone, the first user to add a popular film would
+    block everyone else from adding it — a silent, cross-user bug. This test
+    pins the scope of the check.
+    """
+    with app.app_context():
+        entry_one = add_to_watchlist(user_id=sample_user, film_id=sample_film)
+        entry_two = add_to_watchlist(user_id=second_user, film_id=sample_film)
+
+        assert entry_one.user_id == sample_user
+        assert entry_two.user_id == second_user
+
+        # Both entries exist for the same film
+        total = WatchlistEntry.query.filter_by(film_id=sample_film).count()
+        assert total == 2
+
+        # And the duplicate guard still fires within a single user
+        with pytest.raises(AlreadyInWatchlistError):
+            add_to_watchlist(user_id=sample_user, film_id=sample_film)
+
+        # Each user still sees exactly one copy on their own list
+        assert len(get_watchlist(sample_user)) == 1
+        assert len(get_watchlist(second_user)) == 1
