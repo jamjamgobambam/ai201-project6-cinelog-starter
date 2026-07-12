@@ -13,7 +13,12 @@ Did a ctrl+shif+f to search for any instances of `save_to_watchlist` none was fo
 
 ## Comment 2 — Deduplication
 **What I did:**
+Looked at the implementation of `add_to_collection` in the `collection_service` then added a similar Exception class `AlreadyInWatchListError` to the watchlist service and raised it whenever an entry was found before atterming to add it in the `add_to_watchlist`. Also added additional exception handling in the routes/watchlist POST route to make sure that the dedup 409 and film not exist 404 codes are correctly returned from API
+
 **How I verified:**
+Used `curl` command to add the same `POST /watchlist/<user_id>/add` with `Body: { "film_id": <int> }` twice and verified that the second time, 
+
+![alt text](image.png)
 
 ## Comment 3 — Missing test
 **What I did:**
