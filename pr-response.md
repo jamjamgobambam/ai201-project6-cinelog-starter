@@ -1,7 +1,7 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-Used Copilot to draft and tighten the PR response language, then checked the implementation and tests in the repo to keep the wording aligned with the actual behavior.
+Used Codex to inspect the existing collection service/test pattern and compare it to the new watchlist code. I also used Codex to stress-test the design arguments for Comment 4 and Comment 5 by asking whether watchlist items should default to public or private and whether they should sort alphabetically or by date added. The final responses build on that by tying the decisions directly to CineLog: public-by-default fits a community film app, and newest-added-first better reflects recent watch intent.
 
 ## Comment 1 — Rename
 
@@ -86,24 +86,26 @@ Ran pytest tests/ -v to verify logic is unaffected
 ## PR Description
 
 ### Feature overview
-1. Adds a watchlist feature so users can save films they want to watch later.
-2. Adds a `WatchlistEntry` model connected to users and films.
-3. Adds watchlist service logic for adding films, preventing duplicates, checking missing films, and returning a user's watchlist.
-4. Adds watchlist routes for adding to and viewing a user's watchlist.
+This PR adds a watchlist feature to CineLog so users can save films they want to watch later. It adds a `WatchlistEntry` model, service logic for adding and retrieving watchlist items, and routes for viewing a user's watchlist and adding films to it.
+
+The watchlist service checks that a film exists before saving it, prevents duplicate watchlist entries for the same user and film, and returns watchlist results with film details plus watchlist metadata.
 
 ### Design decisions
-1. Watchlist entries are public by default because CineLog is a community film tracking app.
-2. Watchlist results are sorted newest-added first because recent additions better show what the user is currently interested in watching.
-3. Duplicate watchlist entries are rejected so a user cannot add the same film more than once.
-4. Watchlist film IDs use UUIDs to match the post-refactor `Film` model on `main`.
+1. Visibility default: watchlist entries use `public=True` by default because CineLog is a community film tracking app, and public watchlists support discovery and sharing.
+2. Sort order: watchlist results are sorted newest-added first because the most recent additions best represent what the user is currently interested in watching.
+3. Duplicate handling: duplicate watchlist entries are rejected so a user cannot add the same film more than once.
+4. ID compatibility: watchlist film IDs use UUIDs to match the post-refactor `Film` model on `main`.
 
 ### Manual testing instructions
-1. Run the app with `python app.py`.
-2. Use an existing user ID and film UUID from the local database.
-3. Send `POST /watchlist/<user_id>/add` with body `{ "film_id": "<film_uuid>" }`.
-4. Send `GET /watchlist/<user_id>` and confirm the film appears with `date_added` and `public`.
-5. Add another film and confirm the newest added film appears first.
-6. Run `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3.11 -m pytest tests/ -v` and confirm all tests pass.
+1. Install dependencies with `pip install -r requirements.txt`.
+2. Run the app with `python app.py`.
+3. Use an existing user ID and film UUID from the local database.
+4. Send `POST /watchlist/<user_id>/add` with body `{ "film_id": "<film_uuid>" }`.
+5. Confirm the response includes the saved watchlist entry with `film_id`, `date_added`, and `public`.
+6. Send the same `POST` request again and confirm the duplicate is rejected.
+7. Send `GET /watchlist/<user_id>` and confirm the saved film appears in the user's watchlist.
+8. Add a second film and confirm the newest added film appears first.
+9. Run `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3.11 -m pytest tests/ -v` and confirm all tests pass.
 
 ## Final Commit History
 
