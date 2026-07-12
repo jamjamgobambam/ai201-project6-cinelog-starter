@@ -70,7 +70,7 @@ For class, class WatchlistEntry(db.Model):
 PR Reviewer wants to know why watchlists default to public=True. We don't have a documented decision on default visibility for user lists. He wants me to add a note to your PR description explaining my reasoning. He wants to make sure we're being intentional here, not just inheriting a default. If you think about it and think that public should=False, say so but document your decion-making. Just consider the question and decide which option is best, and explain your reasoning.
 ```
 
-I did not have a good answer, so I asked it to consider the question and provide its reasoning. I included it in the fourth entry. 
+I did not have a good answer, so I asked it to consider the question and provide its reasoning. I agreed with the its reasoning, so I changed the default watchlist model public=False and included its responses, unedited,here in this document. . 
 
 
 Watchlist entries should default to `public=False` (private). I changed the model default from `True` to `False`.
@@ -116,6 +116,16 @@ I ran tests and verified that they are all passing.
 
 ## Comment 4 — Default visibility
 
+**My position:**
+Watchlist entries should default to public=False (private).
+
+**Reasoning:**
+
+Reasoning: The cost of the two possible wrong defaults is asymmetric — a wrongly-public list leaks personal data irreversibly, while a wrongly-private list costs the user one click to share. Watchlist data is intent data (what someone wants to watch), which can be sensitive. Privacy-by-default is also the regulatory/industry norm (GDPR Art. 25): sharing personal data should be opt-in, not opt-out. public=True reads as an inherited default rather than an intentional choice.
+
+**Tradeoff acknowledged:**
+
+If CineLog is meant to be social/discovery-first, private-by-default adds friction to sharing. I accept this because sharing can be enabled later via explicit opt-in, whereas trust lost from leaking data by default cannot be recovered.
 
 ## Comment 5 — Sort order
 **My position:**
