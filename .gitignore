@@ -4,6 +4,11 @@
 instance/
 __pycache__/
 *.pyc
+<<<<<<< HEAD
 .pytest_cache/
 .venv/
 venv/
+=======
+.venv/
+venv/
+>>>>>>> 498a260 (make pr-response.md)
