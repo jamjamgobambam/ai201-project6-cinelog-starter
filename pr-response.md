@@ -42,10 +42,19 @@ Ran pytest tests/ -v to verify logic is unaffected
 ## Comment 5 — Sort order
 
 **My position:**
+1. Use newest-added first for watchlist results.
 
 **Reasoning:**
+1. I agree that date-added ordering better reflects recent intent.
+2. When a user adds a film to a watchlist, the most recent additions are usually the films they are thinking about watching soon.
+3. This also matches the existing collection behavior, which returns newer entries first.
+4. The disadvantage is that alphabetical lookup is less convenient for users with long watchlists.
+5. I accepted that tradeoff because the watchlist is more about current intent than title browsing.
 
 **Engagement with reviewer's point:**
+1. I agreed with the reviewer that sorting by when the user added the film is more useful than sorting by title for this feature.
+2. Updated `get_watchlist()` to order by `WatchlistEntry.date_added.desc()`.
+3. Added a test to confirm the newest watchlist entry appears first.
 
 ## Comment 6 — Rebase
 
