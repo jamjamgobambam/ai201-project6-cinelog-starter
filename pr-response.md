@@ -12,8 +12,8 @@
 **How I verified:** Added `tests/test_watchlist.py` and ran `pytest tests/test_watchlist.py` — 3 tests pass, including `test_add_to_watchlist_duplicate_raises`, which asserts the second add raises `AlreadyInWatchlistError` and that exactly one entry remains in the database.
 
 ## Comment 3 — Missing test
-**What I did:**
-**How I verified:**
+**What I did:** The missing-film test for the watchlist already exists in `tests/test_watchlist.py` as `test_add_to_watchlist_nonexistent_film_raises`, the equivalent of `test_add_to_collection_nonexistent_film_raises` in `tests/test_collection.py`. It follows the same structure — the shared `app`/`sample_user` fixtures with an in-memory SQLite DB — and asserts that calling `add_to_watchlist()` with a film_id that doesn't exist raises `FilmNotFoundError` (via `pytest.raises`) rather than a database integrity error.
+**How I verified:** Ran `pytest tests/test_watchlist.py::test_add_to_watchlist_nonexistent_film_raises` `pytest tests/test_watchlist.py -v` — all passes.
 
 ## Comment 4 — Default visibility
 **My position:**
