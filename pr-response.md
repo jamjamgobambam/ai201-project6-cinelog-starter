@@ -94,3 +94,7 @@ I changed the default watchlist ordering to newest-first based on the review fee
 5. Attempt to add a nonexistent film and verify `FilmNotFoundError` is raised.
 6. Retrieve the watchlist and confirm entries are ordered by newest date added.
 7. Verify all tests pass successfully.
+
+## Git History
+
+![Conventional commit history](docs/git-log.png)
