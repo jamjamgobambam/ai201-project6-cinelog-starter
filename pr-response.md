@@ -34,8 +34,11 @@ The tradeoff of course is the safer, privacy-friendly aspect of an app. However,
 
 ## Comment 5 — Sort order
 **My position:**
+I changed it to sort by date added, newest first.
 **Reasoning:**
+That matches how most users expect to review a watchlist: the most recent additions are usually the ones they want to see first.
 **Engagement with reviewer's point:**
+I understand alphabetical order is better for lookup, but recency is more useful for this feature as a default. If needed, title sorting can be added later as an option.
 
 ## Comment 6 — Rebase
 **What conflicted:**
