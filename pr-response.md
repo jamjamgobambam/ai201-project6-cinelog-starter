@@ -26,8 +26,11 @@ I verified by running "pytest tests/ -v" and it returned "5 passed in 0.21s" in 
 
 ## Comment 4 — Default visibility
 **My position:**
+I think it should be kept to public.
 **Reasoning:**
+This is a social platform at the end of the day. We want users to exchange film watchlists, recommendations, and histories with each other. To encourage this, it should be defaulted to Public unless the user decides to change it by themselves (which there will be an option to). We expect there to be a mass-followed influencer, who will help discovery & sharing to new films, and help with visibility to lesser-known films.
 **Tradeoff acknowledged:**
+The tradeoff of course is the safer, privacy-friendly aspect of an app. However, by the nature of films, these are not usually required by the users to be kept private. Since this is more a social app for sharing with other users, this tradeoff of privacy is stumped by the social aspect.
 
 ## Comment 5 — Sort order
 **My position:**
