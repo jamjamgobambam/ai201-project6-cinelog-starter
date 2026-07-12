@@ -39,13 +39,41 @@ Blueprints pull in the services — when app.py imports a route module, that mod
 
 ![alt text](<instance/images/flask error.png>)
 
-It helped me to resolve the errors so I could test the endpoints. 
+AI  helped me to resolve the errors so I could test the endpoints. 
 
 3. When I moved to correct the test file, I received this error. 
 
 ![alt text](<instance/images/testing errros.png>)
 
 Somehow the changes I had made to change add_to_watchlist() had been reverted to save_to_watchlist(). Claude helped me identify the error and fix them.  
+
+4. For the comment that PR reviewer left, I gave Claude the following prompt to receive help to make an informed decision on whether the watchlist model default should be set to true or false. 
+
+```
+For class, class WatchlistEntry(db.Model):
+    """Represents a film a user wants to watch (saved for later)."""
+    id = db.Column(db.String(36), primary_key=True, default=generate_uuid)
+    user_id = db.Column(db.String(36), db.ForeignKey("user.id"), nullable=False)
+    film_id = db.Column(db.Integer, db.ForeignKey("film.id"), nullable=False)
+    date_added = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    public = db.Column(db.Boolean, default=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "film_id": self.film_id,
+            "date_added": self.date_added.isoformat(),
+            "public": self.public,
+        },
+
+PR Reviewer wants to know why watchlists default to public=True. We don't have a documented decision on default visibility for user lists. He wants me to add a note to your PR description explaining my reasoning. He wants to make sure we're being intentional here, not just inheriting a default. If you think about it and think that public should=False, say so but document your decion-making. Just consider the question and decide which option is best, and explain your reasoning.
+```
+
+I did not have a good answer, so I asked it to consider the question and provide its reasoning. I included it in the fourth entry. 
+
+
+Watchlist entries should default to `public=False` (private). I changed the model default from `True` to `False`.
 
 ## Comment 1 — Rename
 
@@ -87,19 +115,7 @@ I ran tests and verified that they are all passing.
 
 
 ## Comment 4 — Default visibility
-**My position:**
 
-Watchlist entries should default to `public=False` (private). I changed the model default from `True` to `False`.
-
-**Reasoning:**
-
-The cost of the two possible wrong defaults is asymmetric. A wrongly-public list leaks personal data irreversibly — once a list has been seen, indexed, or cached, flipping it to private later doesn't un-expose it. A wrongly-private list only costs the user one click to share, and is fully reversible. When one failure mode leaks data permanently and the other just adds a click, the safe default is private.
-
-Watchlist data is also *intent* data (what someone *wants* to watch, not just what they watched), which can reveal sensitive things about a person. And privacy-by-default is the regulatory/industry norm — GDPR Art. 25 ("data protection by default") treats sharing personal data as something users should opt *into*, not out of. `public=True` read as an inherited default rather than an intentional choice, which is exactly what the reviewer flagged.
-
-**Tradeoff acknowledged:**
-
-If CineLog is meant to be a social/discovery-first product, private-by-default adds friction to the core sharing loop and dampens network effects. I accept this because sharing can always be enabled later via an explicit opt-in (a "Make public" action or an onboarding prompt), whereas trust lost from exposing users' data by default cannot be recovered. Separately worth revisiting later: `public` is a per-entry flag, so visibility currently lives on each film rather than on the list/user as a whole.
 
 ## Comment 5 — Sort order
 **My position:**
