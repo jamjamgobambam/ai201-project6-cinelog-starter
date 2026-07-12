@@ -23,7 +23,7 @@
 
 **Reasoning:** Following the same pattern keeps behavior consistent across features and gives API callers a clear 409 rather than a silent duplicate or a 500.
 
-**How I verified the dedup logic works:** Wrote a throwaway script (in-memory SQLite, one user + one film) that calls `add_to_watchlist()` twice. Observed: the first call returns a `WatchlistEntry`; the second raises `AlreadyInWatchlistError("Film '1' is already on this user's watchlist")`; and `WatchlistEntry.query.filter_by(user_id, film_id).count()` is 1 afterward — so no duplicate row is written. Note the review only asked for the nonexistent-film test (Comment 3), so that's the one committed here; a duplicate-case regression test is the obvious next addition and is on my follow-up list.
+**How I verified the dedup logic works:** Wrote a throwaway script (in-memory SQLite, one user + one film) that calls `add_to_watchlist()` twice. Observed: the first call returns a `WatchlistEntry`; the second raises `AlreadyInWatchlistError("Film '1' is already on this user's watchlist")`; and `WatchlistEntry.query.filter_by(user_id, film_id).count()` is 1 afterward — so no duplicate row is written. The review only asked for the nonexistent-film test (Comment 3), so that's the one committed for this comment. The duplicate case is now also covered by a committed regression test: `test_deduplication_is_scoped_per_user` (see Stretch 2) asserts that a second add of the same film by the same user raises `AlreadyInWatchlistError`.
 
 ## Comment 3 — Missing test
 
@@ -75,6 +75,57 @@ One honest note: my first pass at resolving the `models.py` conflict took main's
 - Ran manual scripts against the rebased UUID models: watchlist sort returns newest-first, and the dedup path raises with a UUID in the message (`Film '33f75bf5-...' is already on this user's watchlist`), confirming `film_id` is genuinely a UUID now.
 - Grepped for leftover integer references in the watchlist code — only `year` and `rating` remain as integers, which is correct.
 
+## Stretch 1 — `remove_from_watchlist()`
+
+**What it does:** `remove_from_watchlist(user_id, film_id)` in `services/watchlist_service.py` deletes a user's watchlist entry for a given film and returns `True`.
+
+**What happens when the film isn't on the watchlist:** it raises `NotInWatchlistError` rather than failing silently or returning `False`. I wanted removing something that was never there to be a loud, explicit outcome — a caller that gets `True` back should know a row actually disappeared.
+
+**How it follows the project's existing patterns:**
+- **Naming:** `remove_from_watchlist` matches the `verb_to_noun` convention, directly paralleling `remove_from_collection` (the same convention that Comment 1 was about).
+- **Error handling:** `remove_from_collection` raises `NotInCollectionError` when there's no entry, so I added the mirror-image `NotInWatchlistError`. Same shape: look up the entry with `filter_by(user_id, film_id).first()`, raise if it's `None`, otherwise `db.session.delete(entry)` + commit + return `True`.
+- **Endpoint:** exposed as `DELETE /watchlist/<user_id>/remove` with body `{ "film_id": "<uuid>" }`, mirroring `DELETE /collection/<user_id>/remove` — 200 on success, 404 if the film isn't on the list, 400 if `film_id` is missing.
+
+**Tests written for it** (`test: add tests for remove_from_watchlist`):
+- `test_remove_from_watchlist_deletes_entry` — add a film, remove it, assert `True` is returned and the row is actually gone from the DB.
+- `test_remove_from_watchlist_not_on_watchlist_raises` — removing a film that was never added raises `NotInWatchlistError`.
+
+## Stretch 2 — Second test (my choice of edge case)
+
+**The test:** `test_deduplication_is_scoped_per_user`.
+
+**The edge case it covers:** two *different* users both adding the *same* film. Both adds must succeed, and each user's watchlist must still show exactly one copy — while the duplicate guard still fires within a single user.
+
+**Why I chose this case:** the deduplication I added for Comment 2 filters on the pair `(user_id, film_id)`. If that check ever regressed to filtering on `film_id` alone, the very first user to watchlist a popular film would silently block *every other user on the platform* from adding it. That's a nasty bug: it gets worse the more popular the film is, it produces a confusing "already on your watchlist" error for a film you've never seen, and none of the existing tests would catch it — the dedup test and the nonexistent-film test both only ever touch a single user. It's also worth pinning because `WatchlistEntry`, unlike `CollectionEntry`, has **no** database-level `UniqueConstraint` on `(user_id, film_id)`, so this app-level check is the only thing enforcing dedup. A check that's the sole guard deserves a test that nails down its exact scope.
+
+I confirmed the test actually has teeth by temporarily changing the dedup to filter on `film_id` alone: the test failed, as it should. Then I reverted the change and the suite went back to green.
+
+## Stretch 3 — Visibility toggle
+
+**How the `public` parameter works:** `add_to_watchlist(user_id, film_id, public=True)` now takes an optional `public` flag that's stored on the entry, so callers can set visibility explicitly instead of silently inheriting the model default.
+
+**What the default is:** `True` (public). This is the deliberate default from Comment 4 — omitting the parameter gives you a public entry, which keeps existing callers working unchanged and keeps the community-discovery behavior I argued for.
+
+**How a caller uses it:** the endpoint reads it out of the request body with `data.get("public", True)`, the same idiom the collection route uses for its optional `rating`. So:
+
+```bash
+# public entry (default — "public" omitted)
+curl -X POST $B/watchlist/$U/add -H "Content-Type: application/json" \
+  -d '{"film_id":"<uuid>"}'
+# -> 201, {"public": true, ...}
+
+# private entry (explicit opt-out)
+curl -X POST $B/watchlist/$U/add -H "Content-Type: application/json" \
+  -d '{"film_id":"<uuid>", "public": false}'
+# -> 201, {"public": false, ...}
+```
+
+This is the mitigation I promised in Comment 4: the default stays public because that's what makes the community half of CineLog work, but nobody is *stuck* with it — a privacy-conscious client opts out per entry in a single field.
+
+**Tests written for it** (`test: add tests for public visibility toggle on add_to_watchlist`):
+- `test_add_to_watchlist_defaults_to_public` — omitting `public` yields `entry.public is True`.
+- `test_add_to_watchlist_respects_explicit_public_false` — passing `public=False` yields a private entry, and the value is re-read from the DB to confirm it actually persisted rather than just being set on the in-memory object.
+
 ## PR Description
 
 ### What this feature does
@@ -84,8 +135,14 @@ This PR adds a **watchlist** to CineLog: a list of films a user wants to watch l
 Three pieces make it work:
 
 - **`WatchlistEntry` model** — links a user to a film, and stores when it was added plus whether the entry is publicly visible. Like a collection entry, a user can only have one entry per film.
-- **`watchlist_service.py`** — the business logic: `add_to_watchlist(user_id, film_id)` and `get_watchlist(user_id)`. Adding a film that doesn't exist raises `FilmNotFoundError`; adding a film that's already on the list raises `AlreadyInWatchlistError` rather than quietly creating a duplicate.
-- **Two endpoints** — `POST /watchlist/<user_id>/add` to save a film (201 on success, 409 if it's already there, 404 if the film doesn't exist, 400 if `film_id` is missing), and `GET /watchlist/<user_id>` to read the list back.
+- **`watchlist_service.py`** — the business logic: `add_to_watchlist(user_id, film_id, public=True)`, `remove_from_watchlist(user_id, film_id)`, and `get_watchlist(user_id)`. Adding a film that doesn't exist raises `FilmNotFoundError`; adding one that's already on the list raises `AlreadyInWatchlistError` rather than quietly creating a duplicate; removing one that isn't on the list raises `NotInWatchlistError`.
+- **Three endpoints:**
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/watchlist/<user_id>` | Read the watchlist back (newest first) |
+| `POST` | `/watchlist/<user_id>/add` | Save a film. `201` on success, `409` if already there, `404` if the film doesn't exist, `400` if `film_id` is missing. Body takes an optional `public` flag. |
+| `DELETE` | `/watchlist/<user_id>/remove` | Remove a film. `200` on success, `404` if it isn't on the list. |
 
 ### Design decisions
 
@@ -176,8 +233,33 @@ curl $B/watchlist/$U
 - Step 6 returns **Blade Runner before Alien**, even though "Alien" sorts first alphabetically and was added first. That's the **sort order decision** (newest-first), and it's why step 2 should be run a second or so after step 1.
 - Step 3 returning `409` (not a second entry, and not a 500) is the deduplication fix.
 
-**5. Run the test suite**
+**5. Check the stretch features.** Re-run the seed script first to get a clean slate and fresh UUIDs.
 
 ```bash
-pytest tests/ -v     # 5 passed
+# A. explicit private entry -> 201, and "public": false in the response
+curl -i -X POST $B/watchlist/$U/add -H "Content-Type: application/json" \
+  -d "{\"film_id\":\"$ALIEN\", \"public\": false}"
+
+# B. omit "public" -> 201, and "public": true (the default)
+curl -i -X POST $B/watchlist/$U/add -H "Content-Type: application/json" \
+  -d "{\"film_id\":\"$BLADE\"}"
+
+# C. remove Alien -> 200 {"message": "Removed from watchlist"}
+curl -i -X DELETE $B/watchlist/$U/remove -H "Content-Type: application/json" \
+  -d "{\"film_id\":\"$ALIEN\"}"
+
+# D. remove Alien again -> 404 "is not on this user's watchlist"
+curl -i -X DELETE $B/watchlist/$U/remove -H "Content-Type: application/json" \
+  -d "{\"film_id\":\"$ALIEN\"}"
+
+# E. read it back -> only Blade Runner remains
+curl $B/watchlist/$U
+```
+
+A and B together show the visibility toggle: the same endpoint gives you a private entry when you ask for one and a public entry when you don't. C and D show `remove_from_watchlist` succeeding and then correctly refusing to remove something that's no longer there.
+
+**6. Run the test suite**
+
+```bash
+pytest tests/ -v     # 10 passed
 ```
