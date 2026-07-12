@@ -15,8 +15,15 @@ Ran pytest tests/ -v to verify logic is unaffected
 ## Comment 2 — Deduplication
 
 **What I did:**
+1. Check whether the film exists.
+2. Check whether this user-film watchlist entry already exists.
+3. Handle the duplicate using the project’s existing convention from `collection_service.py`.
+4. Create the entry only if it is not a duplicate.
+5. Add and commit it.
+6. Return the expected result.
 
 **How I verified:**
+1. Added tests that will detect dupliction `test_watchlist.py` 
 
 ## Comment 3 — Missing test
 
