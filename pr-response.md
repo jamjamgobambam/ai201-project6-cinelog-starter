@@ -1,7 +1,14 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+
+I used Claude Code (via the Claude Agent SDK) throughout this project, for both codebase orientation and direct implementation help — not just the narrower "orientation/hygiene/stress-testing" uses this doc's template gestures at, so documenting that plainly here rather than understating it. Specific examples:
+
+- **Orientation (Milestone 1):** asked it to summarize `models.py`, `services/collection_service.py`, and `tests/test_collection.py`, and to document the fixture/assertion pattern used across the test suite — written up in `ORIENTATION.md` and verified against the actual code before relying on it.
+- **Implementation (Comments 1, 2, 3, 6):** it made the rename, wrote the deduplication check in `add_to_watchlist()` (following `add_to_collection()`'s existing pattern), wrote the Comment 3 test, and diagnosed + fixed the post-rebase break in Comment 6 (re-adding `WatchlistEntry` with UUID `film_id`, updating stale docstrings/fake test IDs). I reviewed each diff and ran the test suite myself before committing.
+- **Stretch features:** same pattern — it implemented `remove_from_watchlist()` and its route, the two additional tests, and the `public` parameter toggle; I reviewed and committed each as a separate change.
+- **Comment 4 & 5 design decisions:** for both, I stated my actual position and reasoning angle first (default visibility: keep `public=True`, optimizing for a not-yet-built discovery feature; sort order: keep alphabetical, pushing back on the maintainer's date-added preference) through direct back-and-forth, and it drafted the written paragraphs from that stated position — it did not originate either position. I reviewed both drafts before they went into this doc.
+- **Commit hygiene:** it audited the full commit history against conventional-commit format and flagged the two non-conventional messages (`added watchlist model and endpoint fixed a bug more changes` and `Milestone 1: add pr-response.md...`), which I had it reword via a scripted, non-interactive `git rebase -i` pass — no other commits needed changes.
 
 ## Comment 1 — Rename
 
@@ -76,4 +83,66 @@ The "UUID conflict" the reviewer described, though, is not actually a git merge 
 **How I verified:** Ran a manual check confirming the default (omitted `public`) still resolves to `True` and an explicit `public=False` sticks on the created entry. Then ran the full suite, `pytest tests/ -v` — 7/7 pass, since none of the existing tests pass `public` explicitly and so are unaffected by the new parameter.
 
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### What this feature does
+Adds a watchlist to CineLog: users can save films they intend to watch later, view their list, and remove entries they no longer want. Unlike the existing collection feature (already-watched films), each watchlist entry also carries a `public` flag so a user can mark whether that want-to-watch item is visible to others.
+
+**Endpoints added:**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/watchlist/<user_id>` | List a user's watchlist, alphabetical by title |
+| POST | `/watchlist/<user_id>/add` | Add a film (`film_id`, optional `public`, defaults to `true`) |
+| DELETE | `/watchlist/<user_id>/remove` | Remove a film (`film_id`) |
+
+### Design decisions
+- **Default visibility (`public=True`)**: kept public by default. CineLog is a community app, and a watchlist is exactly the kind of data a future discovery/social feature would need in a shareable state already — `public` doesn't gate anything yet, so this optimizes for that eventual feature rather than protecting anything today. Full reasoning and acknowledged tradeoff in Comment 4 above.
+- **Sort order (alphabetical, not date-added)**: kept alphabetical. A watchlist is a browse/lookup list ("what should I watch tonight?"), not an activity log, so alphabetical order makes a specific title easy to find as the list grows — date-added is what the sibling collection feature already uses for its "what did I recently watch" use case. Full argument engaging the maintainer's point in Comment 5 above.
+
+### How to manually test
+1. Start the app: `python app.py` (runs at `http://127.0.0.1:5000`).
+2. There's no user/film-creation endpoint in this app, so seed one of each via a Python one-liner in a second terminal:
+   ```bash
+   python -c "
+   from app import create_app, db
+   from models import User, Film
+   app = create_app()
+   with app.app_context():
+       user = User(username='tester', email='tester@example.com')
+       film_a = Film(title='Arrival', year=2016, genre='Sci-Fi')
+       film_b = Film(title='Contact', year=1997, genre='Sci-Fi')
+       db.session.add_all([user, film_a, film_b])
+       db.session.commit()
+       print('user_id:', user.id)
+       print('film_a_id:', film_a.id)
+       print('film_b_id:', film_b.id)
+   "
+   ```
+   Copy the printed IDs for the steps below.
+3. Add a film to the watchlist (public by default):
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_a_id>"}'
+   ```
+   Expect `201` with the new entry, `"public": true`.
+4. View the watchlist: `curl http://127.0.0.1:5000/watchlist/<user_id>` — expect the film from step 3.
+5. Add the same film again to confirm deduplication (Comment 2) — expect an error response, not a second entry.
+6. Add the second film explicitly marked private, to confirm the visibility toggle (stretch feature):
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_b_id>", "public": false}'
+   ```
+   Expect `"public": false` in the response.
+7. Remove the first film (stretch feature):
+   ```bash
+   curl -X DELETE http://127.0.0.1:5000/watchlist/<user_id>/remove \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_a_id>"}'
+   ```
+   Expect `200`, and it's gone from a repeat GET in step 4.
+8. Confirm automated coverage: `pytest tests/ -v` — all 7 tests should pass.
+
+### Log Screenshot
+![log screenshot](./assets/git-log-feature-watchlist.png)
