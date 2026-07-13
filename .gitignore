@@ -7,3 +7,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+.env
+*.db
+*.db-journal
+instance/
+__pycache__/
+*.pyc
+.venv/
+venv/

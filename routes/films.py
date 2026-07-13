@@ -38,7 +38,7 @@ def get_film(film_id):
 
     Returns a single film by its UUID.
     """
-    film = Film.query.get(film_id)
+    film = db.session.get(Film, film_id)
     if film is None:
         return jsonify({"error": "Film not found"}), 404
     return jsonify(film.to_dict())
