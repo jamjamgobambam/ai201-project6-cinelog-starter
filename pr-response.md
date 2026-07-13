@@ -48,8 +48,19 @@ This is because:
 
 ## Comment 5 — Sort order
 **My position:**
+Sort by `date_added` descending (most recent first), as you suggested.
+
 **Reasoning:**
+1. **Consistency with collection feature.** The collection service already sorts by date_added (most recent first), which creates a predictable experience across the app. Users learn one pattern and find it everywhere.
+
+2. **User behavior: recency signals intent.** When a user adds a film to their watchlist, the timestamp captures their *current* interest. A film added today is more likely to reflect what they want to watch soon than a film they added three months ago. Showing recent additions first helps users re-engage with timely content they wanted to watch.
+
+3. **Alphabetical sorting has a real tradeoff.** While alphabetical would help users *browse* a large list (like a catalog), watchlists are personal and typically smaller than full film catalogs. The browsing benefit doesn't outweigh the loss of recency signals. However, the UI could offer a toggle to sort alphabetically for power users who maintain large lists — delegating that choice to the frontend rather than forcing it in the API.
+
+4. **Future extensibility.** As you noted, eventually users could save sort preferences. This decision establishes recency as the sensible default while leaving room for customization.
+
 **Engagement with reviewer's point:**
+I agree with your position and have implemented it. Changed the sort order in `services/watchlist_service.py` from `Film.title.asc()` to `WatchlistEntry.date_added.desc()` to match the collection feature pattern and optimize for the "what do I want to watch now?" behavior.
 
 ## Comment 6 — Rebase
 **What conflicted:**
