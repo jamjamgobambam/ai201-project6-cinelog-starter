@@ -102,3 +102,7 @@ Adds a watchlist to CineLog — a list of films a user wants to watch later, dis
    ```
    Add a second film and confirm it appears **first** in the response (newest-added-first sort).
 7. Run the automated suite: `pytest tests/ -v` — all 8 tests (4 collection, 4 watchlist) should pass.
+
+## Git Log Screenshot
+x
+![Git log screenshot](Screenshot/git-log.png)
