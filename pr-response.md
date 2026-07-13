@@ -4,13 +4,13 @@
 
 I used AI tools (Gemini/Antigravity) during this project in the following ways:
 
-1. **Codebase orientation**: I asked the AI to summarize `collection_service.py`, `test_collection.py`, and `models.py` to understand the existing patterns — naming conventions (`verb_to_noun`), deduplication approach (query + raise), and test fixture structure (in-memory SQLite, `app`/`sample_user`/`sample_film` fixtures).
+1. **Codebase orientation**: I used the AI to help me quickly understand the existing patterns in `collection_service.py` and `test_collection.py`. For example, it pointed out the `verb_to_noun` naming convention and how the tests use the `app`, `sample_user`, and `sample_film` fixtures with an in-memory SQLite database.
 
-2. **Stress-testing design arguments**: For Comments 4 and 5, I drafted my positions first, then asked the AI: "What counterargument would a careful code reviewer raise against this position?" For Comment 4, the AI pointed out that privacy regulations in some jurisdictions default to private — I acknowledged this tradeoff in my response. For Comment 5, the AI noted that alphabetical could be useful for large watchlists where users search by title — I addressed this by noting CineLog doesn't currently have a search/filter on watchlists.
+2. **Stress-testing design arguments**: For Comments 4 and 5, I had an initial idea of what I wanted to do, but I asked the AI to play devil's advocate. For the visibility default, the AI reminded me about privacy-by-default principles, which helped me write a more balanced tradeoff section.
 
-3. **Verifying conventional commit format**: After writing my commit messages, I used the AI to check they followed the `type: imperative description` pattern per `CONTRIBUTING.md`.
+3. **Verifying conventional commit format**: I used the AI as a final check to make sure my rewritten commit messages properly followed the conventional commit format before finalizing my rebase.
 
-4. **Rebase conflict resolution**: I used the AI to understand the integer-to-UUID refactor on main and identify all locations where `film_id` types needed updating.
+4. **Rebase conflict resolution**: The UUID refactor on main caused some conflicts. I used the AI to help me trace all the places where `film_id` was still an integer on my branch so I didn't miss any during the rebase.
 
 ## Comment 1 — Rename
 
@@ -51,30 +51,30 @@ I modeled my fixtures on `test_collection.py` — same `create_app()` config wit
 ## Comment 4 — Default visibility
 
 **My position:**
-I support keeping `public=True` as the default visibility for watchlist entries.
+I decided to stick with `public=True` as the default visibility for watchlist entries.
 
 **Reasoning:**
-CineLog is a **community film tracking app** — its core value proposition is social discovery. Users come to CineLog to share what they've watched and what they want to watch. Making watchlists public by default serves this social purpose: friends can see what films someone is planning to watch and coordinate movie nights, and the community can discover films through other users' watchlists.
+When looking at CineLog as a whole, it's really built around being a community app. The main reason people use it is to share what they're watching with friends. If we make watchlists public by default, it naturally encourages that social interaction. People can see what their friends are planning to watch and maybe decide to watch it together.
 
-The collection feature (films already watched) is inherently public — there's no `public` flag on `CollectionEntry` at all. A watchlist is conceptually similar: it's a list of films, just ones you haven't watched yet. Defaulting to public keeps behavior consistent across both features. Users who encounter a public collection and then create a watchlist would reasonably expect the same visibility.
+Also, looking at the existing code, the collection feature (films already watched) is totally public — there isn't even a `public` flag on `CollectionEntry`. Since watchlists are just a different type of film list, I felt it made sense to keep the behavior consistent. If a user is used to their collections being public, they'll probably expect their watchlist to work the same way.
 
-Additionally, from a UX perspective, opt-out is simpler than opt-in for social features. If watchlists default to private, most users will never discover the visibility setting and miss the social benefits entirely. A public default with an explicit `public=False` option gives privacy-conscious users a clear escape hatch.
+From a UX standpoint, I think having an opt-out approach for social features works better here. If it was private by default, a lot of users might never dig into the settings to make it public, and they'd miss out on the community aspect. Giving them a clear `public=False` option when they add a movie gives them control without killing the social vibe.
 
 **Tradeoff acknowledged:**
-The strongest argument for `public=False` is privacy-by-default. A user's watchlist can reveal preferences they'd rather keep private — adding a niche or controversial film to your watchlist shouldn't require you to know about a visibility toggle to keep it hidden. Privacy-by-default also aligns with data minimization principles common in modern platforms. However, CineLog's existing precedent (collections are fully public) and its identity as a community app make public-by-default the more consistent and useful choice here.
+I do realize the main downside here is privacy. Sometimes you might want to watch a movie without broadcasting it to everyone, and a privacy-by-default approach is generally considered best practice nowadays. It's a valid concern, but given CineLog's current public-first design with collections, I think keeping it public-by-default is the right move for consistency.
 
 ## Comment 5 — Sort order
 
 **My position:**
-I agree with @dev-lead — I've changed `get_watchlist()` to sort by `date_added` descending (newest first), matching the behavior of `get_collection()`.
+I agree with the feedback here — I've updated `get_watchlist()` so it sorts by `date_added` descending (newest first).
 
 **Reasoning:**
-Watchlists are inherently temporal. When a user adds a film to their watchlist, it's usually because something prompted them — a trailer dropped, a friend recommended it, or it's about to leave a streaming platform. The most recently added film is the one the user is most likely to act on next. Date-added ordering puts the most actionable items at the top.
+When you think about how people actually use watchlists, it's very temporal. You see a trailer or get a recommendation, and you add it to your list. The movies you added most recently are usually the ones you're most excited to watch next, so putting them at the top just makes sense.
 
-This also creates consistency across CineLog's two list features: `get_collection()` already sorts by `date_added desc` (newest first). If a user switches between their collection and their watchlist, having both sorted the same way reduces cognitive load. Different sort orders for structurally similar features would feel inconsistent.
+It's also about consistency. The `get_collection()` function already sorts by `date_added` descending. If a user flips between their watched movies and their watchlist, having them sorted differently by default would feel jarring.
 
 **Engagement with reviewer's point:**
-@dev-lead's argument that "most users want to see what they added recently" is well-supported by how people actually use watchlists — they tend to grow over time, and older entries become stale. Alphabetical ordering treats all entries as equally relevant regardless of when they were added, which doesn't match real usage patterns. The counter-argument for alphabetical is that it helps when a user is looking for a specific film by name — but CineLog doesn't currently have a filter or search endpoint for watchlists, so alphabetical sorting is a weak proxy for search functionality. If users need to find a specific film, the right solution is a filter parameter, not a different default sort.
+The argument that "most users want to see what they added recently" definitely holds up. Watchlists tend to get really long over time, and the older stuff at the bottom often gets forgotten. Alphabetical sorting treats everything equally, which isn't how we actually prioritize movies. The only real argument for alphabetical is if you're trying to find a specific movie by name, but since we don't have a search bar for watchlists right now, changing the default sort order isn't the best way to solve that problem anyway.
 
 ## Comment 6 — Rebase
 
@@ -112,6 +112,9 @@ Adds a watchlist feature to CineLog, allowing users to save films they want to w
 ### Design decisions
 1. **Default visibility: `public=True`** — CineLog is a community app; public-by-default encourages social discovery and is consistent with how collections work. Users can opt out per-entry with `public=False`.
 2. **Sort order: date-added descending** — Most recently added films appear first, matching `get_collection()` behavior and reflecting how users typically interact with watchlists (recent additions are most actionable).
+
+### Commit History
+![Commit History Screenshot](/home/sujjal-chapagain/Documents/Codepath_courseworks/AI202/ai201-project6-cinelog-starter/git_log_screenshot.png)
 
 ### How to manually test
 
