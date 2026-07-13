@@ -19,8 +19,8 @@ def add_to_watchlist(user_id, film_id):
     Add a film to a user's watchlist.
 
     Args:
-        user_id (str): UUID of the user.
-        film_id (int): ID of the film. (Note: integer — pre-refactor)
+         user_id (str): UUID of the user.
+         film_id (str): UUID of the film.
 
     Returns:
         WatchlistEntry: The newly created entry.
@@ -63,7 +63,7 @@ def get_watchlist(user_id):
         WatchlistEntry.query
         .filter_by(user_id=user_id)
         .join(Film)
-        .order_by(Film.title.asc())
+        .order_by(WatchlistEntry.date_added.desc())
         .all()
     )
 
