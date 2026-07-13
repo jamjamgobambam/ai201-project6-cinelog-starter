@@ -42,8 +42,14 @@ I understand alphabetical order is better for lookup, but recency is more useful
 
 ## Comment 6 — Rebase
 **What conflicted:**
+.gitignore had an add/add conflict when rebasing onto origin/main.
 **How I resolved it:**
+I combined the ignore rules, kept the needed entries, and continued the rebase.
 **How I verified no conflict remains:**
+The rebase completed successfully, and `git log --oneline` showed the rebased feature branch in the expected order.
 
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+This PR adds the watchlist feature to CineLog, including adding films to a user's watchlist, checking for duplicates, and returning a user's watchlist in recency order. I kept the default visibility public and changed the watchlist sort order to newest first. I verified the feature by running `pytest tests/test_watchlist.py -v`, which passed.
+
+
+<img src="Screenshot 2026-07-13 at 12.26.52 PM.png" width="300" alt="Screenshot of Log">
