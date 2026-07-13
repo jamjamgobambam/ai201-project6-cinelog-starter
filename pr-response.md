@@ -71,5 +71,11 @@ Ran `git log --oneline` — branch history is linear with no merge commits. Ran 
 
 ---
 
+## Git Log Screenshot
+
+![git log --oneline](git-log.png)
+
+---
+
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
