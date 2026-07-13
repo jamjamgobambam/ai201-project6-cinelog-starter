@@ -12,6 +12,8 @@ I used Claude Code (Claude Sonnet 4.6) throughout this project for codebase orie
 
 **Commit format check:** Before the final push, I gave Claude my `git log --oneline` output and asked whether each message followed conventional commit format. It confirmed all messages were correctly formatted.
 
+**Final submission pass:** I used Claude Code (Claude Fable 5) to audit the branch against the project rubric before submitting. It caught that my two stretch-feature commits bundled their tests into the `feat:` commits, violating the "one logical change per commit" rule in `CONTRIBUTING.md`. Since those commits were not yet pushed, I split each one into a separate `feat:` and `test:` commit, and updated this doc to cover the stretch features.
+
 All code changes (rename, deduplication, tests, UUID fix) were written by me with Claude as a reference tool, not a code generator. The design arguments in Comments 4 and 5 are my own reasoning; AI was used only to surface counterarguments I then addressed.
 
 ---
@@ -55,9 +57,11 @@ Created `tests/test_watchlist.py` with four tests:
 1. `test_add_to_watchlist_nonexistent_film_raises` — mirrors `test_add_to_collection_nonexistent_film_raises`; confirms `FilmNotFoundError` is raised when a UUID that doesn't exist in the database is passed
 2. `test_add_to_watchlist_creates_entry` — basic happy-path test; confirms a `WatchlistEntry` is persisted
 3. `test_add_to_watchlist_duplicate_raises` — confirms `AlreadyInWatchlistError` is raised and only one entry exists after two attempts
-4. `test_get_watchlist_returns_date_added_order` — edge case: confirms `get_watchlist()` returns entries in date-added descending order (most recent first), matching the sort behavior of `get_collection()`
+4. `test_get_watchlist_returns_newest_first` — edge case: confirms `get_watchlist()` returns entries in date-added descending order (most recent first), matching the sort behavior of `get_collection()`
 
 I used `tests/test_collection.py` as my template: same fixture structure (`app`, `sample_user`, `sample_film`), same `app.app_context()` wrapping, same assertion style.
+
+(The suite later grew to seven tests as the stretch features were added — see the Stretch Features section below.)
 
 **How I verified:**
 ```
@@ -118,6 +122,42 @@ During `git rebase origin/main`, Git stopped at the conflict in `models.py`. I:
 
 ---
 
+## Stretch Features
+
+### 1. `remove_from_watchlist()`
+
+**What I did:**
+Added `remove_from_watchlist(user_id, film_id)` to `watchlist_service.py`, following the `remove_from_collection()` pattern in `collection_service.py` exactly: query for the entry by `user_id` + `film_id`, raise a typed error if it doesn't exist, otherwise delete and commit. I added `NotInWatchlistError` (parallel to `NotInCollectionError`) for the missing-entry case — the service raises a domain error rather than letting the caller hit a `None` or a database error.
+
+The route layer exposes `DELETE /watchlist/<user_id>/remove` with `{ "film_id": "<uuid>" }` in the body. It returns 200 with a confirmation message on success, 404 with an error message when the film isn't on the watchlist, and 400 if `film_id` is missing from the request body. This mirrors the collection's remove endpoint shape.
+
+**Tests:** Two tests in `tests/test_watchlist.py`, committed separately as a `test:` commit: `test_remove_from_watchlist_removes_entry` (happy path — the entry is gone from the database after removal) and `test_remove_from_watchlist_not_in_watchlist_raises` (removing a film that was never added raises `NotInWatchlistError`).
+
+### 2. Additional tests beyond Comment 3
+
+Beyond the required nonexistent-`film_id` test, I added three more tests in separate `test:` commits as the stretch features landed:
+
+- The two `remove_from_watchlist` tests described above. I chose the never-added case specifically because it's the edge most likely to surface as a raw database error or silent no-op if unhandled — the test pins down that the caller gets a typed, catchable error instead.
+- `test_add_to_watchlist_respects_public_false` — verifies that `public=False` is actually **persisted**, not just echoed back on the returned object. I chose this case because the default is applied in two places (the route's `data.get("public", True)` and the model column default), so a bug that dropped the parameter between route and service would be invisible to a happy-path test: everything would still return 201 and the entry would silently be public.
+
+### 3. Visibility toggle (`public` parameter)
+
+**How it works:** `add_to_watchlist()` takes a `public=True` keyword argument and stores it on the `WatchlistEntry.public` column. The route reads it from the request body with `data.get("public", True)`, so the field is optional.
+
+**Default:** `True` (public) — see Comment 4 for the full reasoning.
+
+**How a caller uses it:** Include `"public": false` in the POST body to create a private entry:
+
+```bash
+curl -X POST http://127.0.0.1:5000/watchlist/<user_uuid>/add \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_uuid>", "public": false}'
+```
+
+Omitting the field creates a public entry. The `GET /watchlist/<user_id>` response includes the `public` field on each film so callers can display visibility state.
+
+---
+
 ## PR Description
 
 ### Watchlist Feature — Add films to a personal queue
@@ -126,8 +166,9 @@ This PR adds a watchlist feature to CineLog, allowing users to save films they i
 
 #### What this feature does
 
-- `POST /watchlist/<user_id>/add` — Add a film to a user's watchlist. Accepts `{ "film_id": "<uuid>", "public": true }`. Returns 409 if the film is already on the watchlist, 404 if the film doesn't exist.
+- `POST /watchlist/<user_id>/add` — Add a film to a user's watchlist. Accepts `{ "film_id": "<uuid>", "public": true }` (`public` is optional, defaults to `true`). Returns 409 if the film is already on the watchlist, 404 if the film doesn't exist.
 - `GET /watchlist/<user_id>` — Return all films on a user's watchlist, sorted by date added descending (most recently added first).
+- `DELETE /watchlist/<user_id>/remove` — Remove a film from the watchlist. Accepts `{ "film_id": "<uuid>" }`. Returns 200 on success, 404 if the film isn't on the watchlist.
 
 #### Design decisions
 
@@ -165,6 +206,18 @@ curl -X POST http://127.0.0.1:5000/watchlist/<user_uuid>/add \
 # Get the watchlist
 curl http://127.0.0.1:5000/watchlist/<user_uuid>
 # Expected: 200 with array of film dicts including date_added and public fields
+
+# Remove the film from the watchlist
+curl -X DELETE http://127.0.0.1:5000/watchlist/<user_uuid>/remove \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_uuid>"}'
+# Expected: 200 with confirmation message
+
+# Remove it again (not on watchlist anymore)
+curl -X DELETE http://127.0.0.1:5000/watchlist/<user_uuid>/remove \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_uuid>"}'
+# Expected: 404 with error message
 ```
 
 Run the test suite:
@@ -174,6 +227,22 @@ pytest tests/ -v
 
 ---
 
-## git log --oneline screenshot
+## git log --oneline
 
-*(To be added after interactive rebase — see Milestone 4)*
+Branch commits at submission time (linear history, no merge commits — verified with `git log --merges main..HEAD`, which returns nothing):
+
+```
+62f6c47 test: add test for public visibility parameter
+4695772 feat: add public visibility parameter to add_to_watchlist
+5c29d4b test: add tests for remove_from_watchlist
+3a15324 feat: add remove_from_watchlist endpoint and service function
+5c7cab8 docs: add pr-response.md with review responses and design decisions
+53859e2 fix: update WatchlistEntry film_id to UUID after main branch refactor
+1e3ad22 test: add test suite for watchlist service
+26913ff fix: add deduplication check to prevent duplicate watchlist entries
+2feb44a fix: rename save_to_watchlist to add_to_watchlist per naming convention
+f543836 fix: update film retrieval method to use db.session.get in collection and watchlist services
+561c818 feat: add WatchlistEntry model and watchlist endpoints
+```
+
+One final `docs:` commit (updating this document with the stretch-feature sections and this log) follows as the branch tip.
