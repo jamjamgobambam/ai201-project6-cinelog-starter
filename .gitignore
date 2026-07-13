@@ -4,9 +4,6 @@
 instance/
 __pycache__/
 *.pyc
-<<<<<<< HEAD
 .pytest_cache/
-=======
->>>>>>> 7ecbfd5 (added)
 .venv/
 venv/
