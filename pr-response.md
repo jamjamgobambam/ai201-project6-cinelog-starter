@@ -100,7 +100,11 @@ Adds a watchlist to CineLog: users can save films they intend to watch later, vi
 - **Sort order (alphabetical, not date-added)**: kept alphabetical. A watchlist is a browse/lookup list ("what should I watch tonight?"), not an activity log, so alphabetical order makes a specific title easy to find as the list grows — date-added is what the sibling collection feature already uses for its "what did I recently watch" use case. Full argument engaging the maintainer's point in Comment 5 above.
 
 ### How to manually test
-1. Start the app: `python app.py` (runs at `http://127.0.0.1:5000`).
+1. Start the app. In this environment, `python app.py` fails on every route with `RuntimeError: The current Flask app is not registered with this 'SQLAlchemy' instance` — a pre-existing dev-server issue unrelated to the watchlist code (it reproduces on the untouched `/films/` route too, and `pytest`/`test_client()` are unaffected). Use the Flask CLI instead, which works correctly:
+   ```bash
+   FLASK_APP="app:create_app" flask run
+   ```
+   Runs at `http://127.0.0.1:5000`.
 2. There's no user/film-creation endpoint in this app, so seed one of each via a Python one-liner in a second terminal:
    ```bash
    python -c "
@@ -127,7 +131,7 @@ Adds a watchlist to CineLog: users can save films they intend to watch later, vi
    ```
    Expect `201` with the new entry, `"public": true`.
 4. View the watchlist: `curl http://127.0.0.1:5000/watchlist/<user_id>` — expect the film from step 3.
-5. Add the same film again to confirm deduplication (Comment 2) — expect an error response, not a second entry.
+5. Add the same film again to confirm deduplication (Comment 2) — expect a `500` (raw `AlreadyInWatchlistError`, not a clean `4xx`), not a second entry. The route doesn't currently catch this exception into a proper JSON error response — a known, deliberately out-of-scope gap noted in Comment 2's entry above — but the dedup logic itself is doing its job.
 6. Add the second film explicitly marked private, to confirm the visibility toggle (stretch feature):
    ```bash
    curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
@@ -143,6 +147,9 @@ Adds a watchlist to CineLog: users can save films they intend to watch later, vi
    ```
    Expect `200`, and it's gone from a repeat GET in step 4.
 8. Confirm automated coverage: `pytest tests/ -v` — all 7 tests should pass.
+
+### Additional fix found during manual verification
+While running through the steps above to confirm they actually work end-to-end, `GET /watchlist/<user_id>` returned a `500` on every call: `AttributeError: 'WatchlistEntry' object has no attribute 'film'`. `get_watchlist()` calls `entry.film.to_dict()`, but `Film` only had a relationship/backref for `CollectionEntry` (`collection_entries = db.relationship("CollectionEntry", backref="film", ...)`) — there was no equivalent relationship for `WatchlistEntry`. This bug predates all six review comments (present since the original `ec90edb` commit that first added the watchlist feature) and was never caught because no test in `test_watchlist.py` calls `get_watchlist()`. Fixed with a one-line addition to `models.py`, mirroring the existing pattern exactly: `watchlist_entries = db.relationship("WatchlistEntry", backref="film", lazy=True)`. Verified via `pytest tests/ -v` (still 7/7) and by re-running the live manual test sequence above, which now returns the film data correctly instead of a 500.
 
 ### Log Screenshot
 ![log screenshot](./assets/git-log-feature-watchlist.png)
