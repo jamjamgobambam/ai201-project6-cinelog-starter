@@ -9,7 +9,8 @@ from app import create_app, db
 from models import User, Film, CollectionEntry, WatchlistEntry
 from services.watchlist_service import (
     add_to_watchlist,
-    get_watchlist
+    get_watchlist,
+    AlreadyInWatchlistError,
 )
 from services.collection_service import (
     add_to_collection,
@@ -77,24 +78,25 @@ def test_add_to_watchlist(app, sample_user, sample_film):
         assert in_db is not None
 
 
-# # ── Deduplication ────────────────────────────────────────────────────────────
+# ── Deduplication ────────────────────────────────────────────────────────────
 
-# def test_add_to_collection_duplicate_raises(app, sample_user, sample_film):
-#     """
-#     Adding the same film twice should raise AlreadyInCollectionError,
-#     not silently create a duplicate entry.
-#     """
-#     with app.app_context():
-#         add_to_collection(user_id=sample_user, film_id=sample_film)
+def test_add_to_watchlist_duplicate_raises(app, sample_user, sample_film):
+    """
+    Adding the same film twice should raise AlreadyInWatchlistError,
+    not silently create a duplicate entry.
+    """
+    with app.app_context():
+        add_to_collection(user_id=sample_user, film_id=sample_film)
+        add_to_watchlist(user_id=sample_user, film_id=sample_film)
 
-#         with pytest.raises(AlreadyInCollectionError):
-#             add_to_collection(user_id=sample_user, film_id=sample_film)
+        with pytest.raises(AlreadyInWatchlistError):
+            add_to_watchlist(user_id=sample_user, film_id=sample_film)
 
-#         # Confirm only one entry exists
-#         count = CollectionEntry.query.filter_by(
-#             user_id=sample_user, film_id=sample_film
-#         ).count()
-#         assert count == 1
+        # Confirm only one entry exists
+        count = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).count()
+        assert count == 1
 
 
 # # ── Nonexistent film ─────────────────────────────────────────────────────────
