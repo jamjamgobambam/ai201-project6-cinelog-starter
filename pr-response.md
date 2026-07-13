@@ -1,14 +1,16 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
+
 <!-- Fill in at the end — how you used AI tools during this project -->
 
 ## Comment 1 — Rename
+
 **What I did:**
 
 code change to rename the `save_to_watchlist()` function in `services/watchlist_service.py` and its references to `add_to_watchlist()` to maintain consistency across the codebase with `add_to_collection()` in `services/collection_service.py`
 
-Used the VSCode's in-built reference lookup tool by: Right-click `save_to_watchlist()` > References 
+Used the VSCode's in-built reference lookup tool by: Right-click `save_to_watchlist()` > References
 
 **How I verified:**
 
@@ -36,6 +38,7 @@ def test_add_to_watchlist(app, sample_user, sample_film):
 ```
 
 ## Comment 2 — Deduplication
+
 **What I did:**
 
 code change that handles deduplication logic for `add_to_watchlist()` in `services/watchlist_service.py`. Added a check that queries `WatchlistEntry` and raises `AlreadyInWatchlistError` if the film already exists in the user's watchlist.
@@ -83,6 +86,7 @@ def test_add_to_watchlist_duplicate_raises(app, sample_user, sample_film):
 ```
 
 ## Comment 3 — Missing test
+
 **What I did:**
 
 added `test_add_to_watchlist_nonexistent_film_raises()` to `tests/test_watchlist.py` for the case where film_id doesn't exist in the database.
@@ -104,24 +108,26 @@ def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
 
 **How I verified:**
 
-Ran the full test suite and made sure all tests passed to ensure validity of all changes. 
+Ran the full test suite and made sure all tests passed to ensure validity of all changes.
 
 ![alt text](test-suite1.png)
 
 ## Comment 4 — Default visibility
+
 **My position:**
 
 `public=True` should remain the default for a `WatchlistEntry`.
 
 **Reasoning:**
 
-Out of many films that a user adds to their watchlist, they mark a few as private. Keeping the `WatchlistEntry` public by default reduces the amount of work for the user as they only have to change the status of select films to private rather than keep a few films private and change the status of the rest to public.   
+Out of many films that a user adds to their watchlist, they mark a few as private. Keeping the `WatchlistEntry` public by default reduces the amount of work for the user as they only have to change the status of select films to private rather than keep a few films private and change the status of the rest to public.
 
 **Tradeoff acknowledged:**
 
-If a user wants to keep their entire watchlist private, they will have to individually change the status of every film in their watchlist to private. However since this is rarely the case, the current default benefits the majority of users. 
+If a user wants to keep their entire watchlist private, they will have to individually change the status of every film in their watchlist to private. However since this is rarely the case, the current default benefits the majority of users.
 
 ## Comment 5 — Sort order
+
 **My position:**
 
 Implement "date added" descending order as default for a user's watchlist
@@ -183,11 +189,23 @@ def test_get_watchlist_returns_newest_first(app, sample_user):
 ```
 
 ## Comment 6 — Rebase
+
 **What conflicted:**
+
+both branches added a `.gitignore` file in their commits
+
+Separately, `main`'s UUID refactor (migrating `Film.id` from integer to UUID) wasn't reflected in the watchlist code from `feature/watchlist`. `WatchlistEntry.film_id` in `models.py` was still typed as `db.Integer`, and the docstring for `add_to_watchlist()` in `services/watchlist_service.py` still described `film_id` as an integer — both incompatible with the UUID-based `Film.id` now used across the app.
 
 **How I resolved it:**
 
+Opted to accept current change for `.gitignore` since it only adds one more folder to the gitignore.
+
+For the UUID conflict, changed `WatchlistEntry.film_id` in `models.py` from `db.Integer` to `db.String(36)` to match `Film.id`'s type, and updated the docstring in `add_to_watchlist()` to describe `film_id` as a UUID string instead of an int.
+
 **How I verified no conflict remains:**
 
+Ran the full test suite (`pytest tests/`) and confirmed all 8 tests passed, including `test_add_to_watchlist_nonexistent_film_raises()`, which exercises `film_id` as a UUID string end-to-end.
+
 ## PR Description
+
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
