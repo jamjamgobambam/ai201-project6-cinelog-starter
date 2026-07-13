@@ -26,9 +26,31 @@ I used AI tools to quickly understand the structure of the `add_to_collection()`
 **Engagement with reviewer's point:** The reviewer correctly notes that users expect to see what they just added at the top. While alphabetical sorting might make sense for a massive, permanent library (like a collection), a watchlist is often ephemeral and dynamic, making chronological sorting much more practical.
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted:** The `.gitignore` file had a conflict between `.pytest_cache/` from the main branch and my additions. The `models.py` file also required updates because the `WatchlistEntry` was missing or the `film_id` type in it needed to be migrated to `db.String(36)` instead of `db.Integer` to match the UUID refactor on `main`.
+**How I resolved it:** I accepted both additions in `.gitignore`. I manually re-added `WatchlistEntry` to `models.py` and changed `film_id` to use a UUID string (`db.String(36)`). I also updated type hints in `watchlist_service.py` docstrings.
+**How I verified no conflict remains:** I ran the tests (`pytest tests/ -v`) after resolving the conflicts to ensure everything runs smoothly. I also reviewed `git log --oneline origin/main..HEAD` to confirm a clean, linear history without any merge commits.
 
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+**Feature Overview:** This PR adds the watchlist functionality to CineLog, allowing users to save films they want to watch later. It includes the `WatchlistEntry` model, a `POST /watchlist/<user_id>/add` endpoint to save films, and a `GET /watchlist/<user_id>` endpoint to view the watchlist.
+
+**Design Decisions:**
+- **Default Visibility:** Watchlists are set to `public=True` by default to encourage social interaction and film discovery among users. 
+- **Sort Order:** The watchlist is sorted by `date_added` descending (newest first) instead of alphabetically, ensuring users see the films they most recently saved at the top of their queue.
+
+**Manual Testing Steps:**
+1. Start the Flask application using `flask run`.
+2. Use an API client (like Postman or curl) to create a user and add a film to the database.
+3. Send a POST request to `/watchlist/<user_id>/add` with `{"film_id": "<film_uuid>"}`.
+4. Verify you receive a 201 response with the newly created watchlist entry.
+5. Send a GET request to `/watchlist/<user_id>` and verify the film appears in the list.
+
+## Final Commit History
+```
+276456b fix: update WatchlistEntry film_id to UUID after main branch refactor
+2ba3afd docs: add pr-response.md with visibility and sort order decisions
+b3bc19a test: add test for nonexistent film_id in add_to_watchlist
+65702e2 fix: add deduplication check to prevent duplicate watchlist entries
+071ea4a fix: rename save_to_watchlist to add_to_watchlist per naming convention
+84790f5 fix: update film retrieval method to use db.session.get in collection and watchlist services
+898416d feat: add watchlist model and add_to_watchlist endpoint
+```
