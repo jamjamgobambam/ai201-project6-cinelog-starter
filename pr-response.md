@@ -45,12 +45,4 @@ I used AI tools to quickly understand the structure of the `add_to_collection()`
 5. Send a GET request to `/watchlist/<user_id>` and verify the film appears in the list.
 
 ## Final Commit History
-```
-276456b fix: update WatchlistEntry film_id to UUID after main branch refactor
-2ba3afd docs: add pr-response.md with visibility and sort order decisions
-b3bc19a test: add test for nonexistent film_id in add_to_watchlist
-65702e2 fix: add deduplication check to prevent duplicate watchlist entries
-071ea4a fix: rename save_to_watchlist to add_to_watchlist per naming convention
-84790f5 fix: update film retrieval method to use db.session.get in collection and watchlist services
-898416d feat: add watchlist model and add_to_watchlist endpoint
-```
+![final-commits](./final_commits.png)
