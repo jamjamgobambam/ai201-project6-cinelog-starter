@@ -1,8 +1,14 @@
 # PR Response Doc — CineLog Watchlist Feature
 
+![alt text](git-log.png)
+
 ## AI Usage
 
-<!-- Fill in at the end — how you used AI tools during this project -->
+Used AI tools twice during this project, for codebase orientation and for debugging:
+
+1. **Understanding an existing test pattern.** Asked AI to explain the structure and functionality of `test_get_collection_returns_newest_first()` in `tests/test_collection.py` before writing the equivalent watchlist test. It walked through how the test creates two `Film` records, adds two `CollectionEntry` rows with explicit `date_added` timestamps (one `earlier`, one `later`), calls `get_collection()`, and asserts that the returned list is ordered by `date_added` descending rather than by title. Understanding that pattern let me mirror it directly in `test_get_watchlist_returns_newest_first()`, swapping `CollectionEntry` for `WatchlistEntry` and `get_collection()` for `get_watchlist()`.
+
+2. **Debugging an `AttributeError` in `get_watchlist()`.** After implementing the "date added" sort order, `get_watchlist()` raised `AttributeError: 'WatchlistEntry' object has no attribute 'film'` on the line calling `entry.film.to_dict()`. I used AI to help trace the cause: `Film` had a `collection_entries` relationship with `backref="film"`, giving `CollectionEntry` instances a `.film` accessor, but no equivalent relationship existed for `WatchlistEntry`. AI helped confirm the fix by pointing to the existing `collection_entries` relationship as the pattern to mirror — adding `watchlist_entries = db.relationship("WatchlistEntry", backref="film", lazy=True)` to `Film` resolved the error by giving `WatchlistEntry` the same `.film` backref.
 
 ## Comment 1 — Rename
 
@@ -208,4 +214,66 @@ Ran the full test suite (`pytest tests/`) and confirmed all 8 tests passed, incl
 
 ## PR Description
 
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+### What this feature does
+
+Adds a **watchlist** to CineLog — a place for a user to save films they want to watch later, separate from their `Collection` (films they've already watched and logged). This PR adds:
+
+- A `WatchlistEntry` model (`models.py`): links a `User` to a `Film`, with a `public` flag and a `date_added` timestamp.
+- `add_to_watchlist(user_id, film_id)` (`services/watchlist_service.py`): adds a film to a user's watchlist, raising `FilmNotFoundError` if the film doesn't exist and `AlreadyInWatchlistError` if it's already on the watchlist.
+- `get_watchlist(user_id)`: returns a user's watchlist, sorted newest-first by `date_added`.
+- Two endpoints (`routes/watchlist/watchlist.py`):
+  - `GET /watchlist/<user_id>` — view a user's watchlist
+  - `POST /watchlist/<user_id>/add` — add a film to a user's watchlist (body: `{"film_id": "<uuid>"}`)
+
+### Design decisions
+
+1. **Default visibility (Comment 4):** `WatchlistEntry.public` defaults to `True`. Most users only want to hide a handful of films, so a public-by-default watchlist minimizes the number of entries a user has to touch, at the cost of requiring users who want full privacy to toggle every entry individually. Full reasoning in Comment 4 above.
+2. **Sort order (Comment 5):** `get_watchlist()` orders entries by `date_added` descending (most recently added first) rather than alphabetically by title, so new entries always appear at the top and the list stays stable as more films are added. Full reasoning in Comment 5 above.
+
+### Manual testing steps
+
+There's no frontend for this app — it's tested via `curl` against the running Flask server, or via the automated test suite.
+
+1. Install dependencies and start the app:
+   ```bash
+   pip install -r requirements.txt
+   python app.py
+   ```
+   The app runs at `http://127.0.0.1:5000`. (Visiting that URL directly in a browser 404s — expected, since there's no frontend route.)
+
+2. Since there's no seed data or user-creation endpoint, create a sample `User` and `Film` directly through the app context in a Python shell:
+   ```python
+   from app import create_app, db
+   from models import User, Film
+
+   app = create_app()
+   with app.app_context():
+       user = User(username="alice", email="alice@example.com")
+       film = Film(title="Paddington 2", year=2017, genre="Comedy")
+       db.session.add_all([user, film])
+       db.session.commit()
+       print("user_id:", user.id)
+       print("film_id:", film.id)
+   ```
+   Copy the printed `user_id` and `film_id` for the requests below.
+
+3. Add the film to the watchlist:
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d "{\"film_id\": \"<film_id>\"}"
+   ```
+   Expect a `201` response with the new entry, including `"public": true` — confirming the default-visibility decision.
+
+4. View the watchlist and confirm the film appears:
+   ```bash
+   curl http://127.0.0.1:5000/watchlist/<user_id>
+   ```
+
+5. To confirm the sort-order decision, repeat steps 2–3 to add a second film for the same user, then `GET` the watchlist again — the most recently added film should appear first in the response, not the alphabetically-first one.
+
+6. Run the automated test suite to confirm the deduplication, missing-film, and sort-order behavior end-to-end (these are the paths that are harder to exercise cleanly through raw `curl`):
+   ```bash
+   pytest tests/ -v
+   ```
+   All 8 tests should pass.
