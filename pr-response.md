@@ -58,8 +58,16 @@ The reviewer's preference for date-added is the right default for this use case,
 
 ## Comment 6 — Rebase
 **What conflicted:**
+Two conflicts arose during `git rebase origin/main`:
+1. `.gitignore` — both `main` and `feature/watchlist` added a `.gitignore` at the same time. `main`'s version included `.pytest_cache/` which ours was missing.
+2. `models.py` — `main`'s UUID refactor changed `Film.id` from `Integer` to `String(36)`, and our `WatchlistEntry` model still used `db.Column(db.Integer, db.ForeignKey("film.id"))` for `film_id`.
+
 **How I resolved it:**
+1. For `.gitignore`: kept all entries from both sides, adding `.pytest_cache/` from main to our version.
+2. For `models.py`: removed the conflict markers and updated `WatchlistEntry.film_id` from `db.Integer` to `db.String(36)` to match the UUID refactor. This ensures `WatchlistEntry` is consistent with how `CollectionEntry` and `Film` now use UUID string IDs throughout.
+
 **How I verified no conflict remains:**
+Ran `git log --oneline` — branch history is linear with no merge commits. Ran `pytest tests/ -v` — all 7 tests pass. No conflict markers remain in any file.
 
 ---
 
