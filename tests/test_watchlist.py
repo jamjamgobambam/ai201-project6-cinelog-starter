@@ -114,33 +114,38 @@ def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
             add_to_watchlist(user_id=sample_user, film_id=fake_film_id)
 
 
-# # ── get_collection sort order ────────────────────────────────────────────────
+# ── get_watchlist sort order ────────────────────────────────────────────────
 
-# def test_get_collection_returns_newest_first(app, sample_user):
-#     """
-#     get_collection() should return films sorted by date_added descending
-#     (most recently added first).
-#     """
-#     with app.app_context():
-#         from datetime import datetime, timezone, timedelta
-#         from models import Film, CollectionEntry
+def test_get_watchlist_returns_newest_first(app, sample_user):
+    """
+    get_watchlist() should return films sorted by date_added descending
+    (most recently added first).
+    """
+    with app.app_context():
+        from datetime import datetime, timezone, timedelta
+        from models import Film, CollectionEntry
 
-#         film_a = Film(title="Alien", year=1979, genre="Horror")
-#         film_b = Film(title="Blade Runner", year=1982, genre="Sci-Fi")
-#         db.session.add_all([film_a, film_b])
-#         db.session.commit()
+        film_a = Film(title="Alien", year=1979, genre="Horror")
+        film_b = Film(title="Blade Runner", year=1982, genre="Sci-Fi")
+        db.session.add_all([film_a, film_b])
+        db.session.commit()
 
-#         earlier = datetime.now(timezone.utc) - timedelta(days=5)
-#         later = datetime.now(timezone.utc)
+        earlier = datetime.now(timezone.utc) - timedelta(days=5)
+        later = datetime.now(timezone.utc)
 
-#         entry_a = CollectionEntry(user_id=sample_user, film_id=film_a.id, date_added=earlier)
-#         entry_b = CollectionEntry(user_id=sample_user, film_id=film_b.id, date_added=later)
-#         db.session.add_all([entry_a, entry_b])
-#         db.session.commit()
+        entry_a = CollectionEntry(user_id=sample_user, film_id=film_a.id, date_added=earlier)
+        entry_b = CollectionEntry(user_id=sample_user, film_id=film_b.id, date_added=later)
+        db.session.add_all([entry_a, entry_b])
+        db.session.commit()
 
-#         collection = get_collection(sample_user)
-#         titles = [f["title"] for f in collection]
+        entry_c = WatchlistEntry(user_id=sample_user, film_id=film_a.id, date_added=earlier)
+        entry_d = WatchlistEntry(user_id=sample_user, film_id=film_b.id, date_added=later)
+        db.session.add_all([entry_c, entry_d])
+        db.session.commit()
 
-#         # Blade Runner was added later, so it should come first
-#         assert titles[0] == "Blade Runner"
-#         assert titles[1] == "Alien"
+        watchlist = get_watchlist(sample_user)
+        titles = [f["title"] for f in watchlist]
+
+        # Blade Runner was added later, so it should come first
+        assert titles[0] == "Blade Runner"
+        assert titles[1] == "Alien"

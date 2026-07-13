@@ -111,16 +111,76 @@ Ran the full test suite and made sure all tests passed to ensure validity of all
 ## Comment 4 — Default visibility
 **My position:**
 
+`public=True` should remain the default for a `WatchlistEntry`.
+
 **Reasoning:**
 
+Out of many films that a user adds to their watchlist, they mark a few as private. Keeping the `WatchlistEntry` public by default reduces the amount of work for the user as they only have to change the status of select films to private rather than keep a few films private and change the status of the rest to public.   
+
 **Tradeoff acknowledged:**
+
+If a user wants to keep their entire watchlist private, they will have to individually change the status of every film in their watchlist to private. However since this is rarely the case, the current default benefits the majority of users. 
 
 ## Comment 5 — Sort order
 **My position:**
 
+Implement "date added" descending order as default for a user's watchlist
+
 **Reasoning:**
 
+Keeping the default watchlist ordering the same as the chronological order in which the user added films to their watchlist is beneficial as it feels familiar to the user. This also keep the ordering consistent as new entries are added to the top while the rest of the ordering remains the same as opposed to alphabetical ordering where an entry can be inserted anywhere in the list.
+
 **Engagement with reviewer's point:**
+
+changed `order_by(Film.title.asc())` for `get_watchlist()` in `services/wathclist_service.py` to follow descending order by `WatchlistEntry` date added instead of alphabetical ordering by `Film` title.
+
+```python
+entries = (
+        WatchlistEntry.query
+        .filter_by(user_id=user_id)
+        .join(Film)
+        .order_by(WatchlistEntry.date_added.desc())
+        .all()
+    )
+```
+
+created and ran `test_get_watchlist_returns_newest_first()` in `tests/test_watchlist.py` to verify ordering by date added (newest first). Followed pattern of `test_get_collection_returns_newest_first()` from `tests/test_collection.py`.
+
+```python
+def test_get_watchlist_returns_newest_first(app, sample_user):
+    """
+    get_watchlist() should return films sorted by date_added descending
+    (most recently added first).
+    """
+    with app.app_context():
+        from datetime import datetime, timezone, timedelta
+        from models import Film, CollectionEntry
+
+        film_a = Film(title="Alien", year=1979, genre="Horror")
+        film_b = Film(title="Blade Runner", year=1982, genre="Sci-Fi")
+        db.session.add_all([film_a, film_b])
+        db.session.commit()
+
+        earlier = datetime.now(timezone.utc) - timedelta(days=5)
+        later = datetime.now(timezone.utc)
+
+        entry_a = CollectionEntry(user_id=sample_user, film_id=film_a.id, date_added=earlier)
+        entry_b = CollectionEntry(user_id=sample_user, film_id=film_b.id, date_added=later)
+        db.session.add_all([entry_a, entry_b])
+        db.session.commit()
+
+        entry_c = WatchlistEntry(user_id=sample_user, film_id=film_a.id, date_added=earlier)
+        entry_d = WatchlistEntry(user_id=sample_user, film_id=film_b.id, date_added=later)
+        db.session.add_all([entry_c, entry_d])
+        db.session.commit()
+
+        watchlist = get_watchlist(sample_user)
+        titles = [f["title"] for f in watchlist]
+
+        # Blade Runner was added later, so it should come first
+        assert titles[0] == "Blade Runner"
+        assert titles[1] == "Alien"
+```
 
 ## Comment 6 — Rebase
 **What conflicted:**
