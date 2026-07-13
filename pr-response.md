@@ -27,11 +27,11 @@ One deliberate adaptation from a literal copy: the collection test's fake id is 
 
 ## Comment 4 — Default visibility
 
-**My position:**
+**My position:** Keep the existing `public=True` default for `WatchlistEntry`.
 
-**Reasoning:**
+**Reasoning:** CineLog is a community film-tracking app, and a watchlist ("films I want to watch next") is exactly the kind of signal a discovery/social feature would want to surface later — friends browsing each other's watchlists, or a "what's trending" view built from aggregate public entries. Critically, `public` doesn't gate anything today (verified by grep: it's only read in `to_dict()`/`get_watchlist()` serialization — no endpoint filters on it, no permission check exists). So defaulting to public isn't protecting or restricting anything right now; it's making sure that when a discovery feature does get built, the existing watchlist data is already in the state that feature needs, instead of most watchlists being stuck private and needing a backfill or a mass "please make your list public" prompt to get any social feature off the ground.
 
-**Tradeoff acknowledged:**
+**Tradeoff acknowledged:** The cost is that this optimizes for a feature that doesn't exist yet, at the expense of user consent today — a private-by-default watchlist would mean users explicitly opt in to sharing aspirational, sometimes-unfinished taste ("I still haven't seen this") rather than it being exposed by default before they've considered whether they want that shared. A careful reviewer could reasonably call this premature optimization — taking on a privacy tradeoff now for a feature with no committed timeline. I think it's acceptable here specifically because (a) the data is low-stakes — film titles someone wants to watch, not private notes or ratings — and (b) flipping the default later is far cheaper than retroactively deciding whether to make already-public entries private after the fact, so defaulting public now keeps the door open for discovery features without meaningfully harming users if that feature never ships.
 
 ## Comment 5 — Sort order
 
