@@ -43,11 +43,13 @@ One deliberate adaptation from a literal copy: the collection test's fake id is 
 
 ## Comment 6 — Rebase
 
-**What conflicted:**
+**What conflicted:** Ran `git fetch origin` then `git rebase origin/main`. Only one actual git-level conflict occurred: `.gitignore`, an add/add conflict — both `main` (`718a9a8 chore: add .gitignore for generated files`) and my branch (my own Milestone 1 commit) had independently created a `.gitignore` with slightly different content. Main's version was a strict superset of mine (it additionally ignored `.pytest_cache/`).
 
-**How I resolved it:**
+The "UUID conflict" the reviewer described, though, is not actually a git merge conflict at all — it's a semantic break that git can't detect. The refactor on main (`07ca580 refactor: migrate film IDs from integer to UUID`) changed `Film.id` and `CollectionEntry.film_id` from `Integer` to UUID strings, and — because main never had the watchlist feature merged into it — it also removed the `WatchlistEntry` class from `models.py` entirely. Since none of my commits on `feature/watchlist` ever touched `models.py` (it had been untouched since the branches diverged), the rebase replayed all 8 of my commits with zero textual conflicts there — it silently applied main's `models.py`, which has no `WatchlistEntry` class at all. That broke `services/watchlist_service.py`'s `from models import Film, WatchlistEntry` import (confirmed via `ImportError: cannot import name 'WatchlistEntry'` when running the test suite immediately after the rebase completed), plus left stale `int`-typed assumptions in a few places.
 
-**How I verified no conflict remains:**
+**How I resolved it:** Resolved `.gitignore` by taking main's version verbatim during the rebase pause. After the mechanical rebase completed, made four changes to catch the codebase up to the new UUID reality: (1) re-added the `WatchlistEntry` class to `models.py`, unchanged except `film_id` is now `db.String(36), db.ForeignKey("film.id")` instead of `db.Integer`, matching the new `Film.id` type; (2) updated `add_to_watchlist()`'s docstring in `services/watchlist_service.py` from `film_id (int): ID of the film. (Note: integer — pre-refactor)` to `film_id (str): UUID of the film.`; (3) updated the route docstring in `routes/watchlist/watchlist.py` from `Body: { "film_id": <int> }` to `Body: { "film_id": "<uuid>" }`, matching `routes/collection.py`'s existing style; (4) updated `tests/test_watchlist.py`'s fake nonexistent `film_id` from the integer `999999` (which I'd deliberately chosen in Comment 3 specifically because `Film.id` was still `Integer` at the time) to the UUID-shaped string `"00000000-0000-0000-0000-000000000000"` — which now matches `test_collection.py`'s existing fake-id convention exactly, since `film_id` really is a UUID string post-rebase.
+
+**How I verified no conflict remains:** Ran `pytest tests/ -v` after the fix — all 5 tests pass (4 collection + 1 watchlist), confirming the `ImportError` is resolved and nothing else broke. Grepped the whole repo for `<<<<<<<`/`=======`/`>>>>>>>` conflict markers and found none. Ran `git log --graph --oneline` and `git rev-list --merges origin/main..HEAD` to confirm the rebased history is linear with no merge commits.
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
