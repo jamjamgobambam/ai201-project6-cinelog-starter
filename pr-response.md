@@ -64,8 +64,13 @@ I agree with your position and have implemented it. Changed the sort order in `s
 
 ## Comment 6 — Rebase
 **What conflicted:**
+The Film model in origin/main was UUID but my branch had int. Also, adding WatchList was causing merge conflict
+
 **How I resolved it:**
+I manually changed the Film model id to UUID and updated `WatchList` as `film_id = db.Column(db.String(36))`
+
 **How I verified no conflict remains:**
+Successfully rebased after `git rebase --continue` and also created a PR here 
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
