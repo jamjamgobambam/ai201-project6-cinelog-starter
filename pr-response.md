@@ -34,15 +34,25 @@ Ran `pytest tests/test_watchlist.py -v` — all 3 watchlist tests passed. Ran `p
 
 ## Comment 4 — Default visibility
 **My position:**
+Change `public` default from `True` to `False`. Watchlist entries should be private unless the user explicitly chooses to share them.
+
 **Reasoning:**
+CineLog is described as a community app, but that doesn't mean every action a user takes should default to being visible. A watchlist is personal — it reflects what someone wants to watch, which may include films they haven't told anyone about yet, or content they'd rather keep to themselves. Making entries private by default respects that. Users who want social discovery can still opt in by setting `public=True` when adding a film. This approach retains both privacy-conscious users and social users: the privacy-conscious user never has to worry about unexpected exposure, and the social user simply sets visibility explicitly. Defaulting to public would do the opposite — it forces privacy-conscious users to remember to opt out every time, and some will forget.
+
 **Tradeoff acknowledged:**
+The tradeoff is that social discovery is less automatic. A user who wants to share their watchlist has to take an extra step. This could reduce organic social engagement in the short term. However, the long-term cost of eroding user trust by defaulting to public is higher — users who feel their watchlist was unexpectedly visible are more likely to stop using the feature entirely than users who have to click one extra toggle to share.
 
 ---
 
 ## Comment 5 — Sort order
 **My position:**
+Switch the default sort to date-added (newest first), consistent with `get_collection()`. I also propose exposing a `?sort=` query parameter in the future so users can opt into alphabetical if they prefer it.
+
 **Reasoning:**
+A watchlist is a to-watch queue, not a catalog. The most relevant film at any given moment is the one you just added — that's what you're thinking about and most likely to watch next. Alphabetical ordering ignores recency entirely: a film added today starting with "Z" would appear at the bottom of a 50-item list, buried behind films added months ago. Date-added (newest first) surfaces the most relevant entries without requiring any scrolling. It also mirrors how `get_collection()` is ordered, which keeps the API behavior consistent and predictable across both features.
+
 **Engagement with reviewer's point:**
+The reviewer's preference for date-added is the right default for this use case, and I agree with it. The reason the original implementation used alphabetical was likely because it's a familiar, neutral ordering — but a watchlist is not a library index. Where alphabetical does have value (finding a specific film by name in a long list), that's best served by a dedicated sort option rather than making it the default. I'd propose adding a `?sort=alpha` query parameter to `GET /watchlist/<user_id>` as a follow-up, so users who want alphabetical can get it without it being forced on everyone.
 
 ---
 
