@@ -19,9 +19,11 @@ Note: `WatchlistEntry` (unlike `CollectionEntry`) has no database-level `UniqueC
 
 ## Comment 3 — Missing test
 
-**What I did:**
+**What I did:** Created `tests/test_watchlist.py` with `test_add_to_watchlist_nonexistent_film_raises`, modeled directly on `test_add_to_collection_nonexistent_film_raises` in `tests/test_collection.py` — same `app` fixture (isolated Flask app + in-memory SQLite, same setup/teardown) and same `sample_user` fixture, same overall shape: open `app.app_context()`, call the service function with a `film_id` that doesn't exist, assert it raises `FilmNotFoundError` via `pytest.raises`.
 
-**How I verified:**
+One deliberate adaptation from a literal copy: the collection test's fake id is a UUID-shaped string (`"00000000-0000-0000-0000-000000000000"`), which only works there because SQLite doesn't strictly enforce column types. Since `Film.id`/`WatchlistEntry.film_id` are still `Integer` at this point in the codebase (pre-Comment-6 rebase) and `add_to_watchlist()`'s own docstring says `film_id (int)`, I used a plain nonexistent integer (`999999`) instead — matching the test's *structure* while keeping the fake value type-correct for this function.
+
+**How I verified:** Ran `pytest tests/test_watchlist.py -v` — passes. Then ran the full suite `pytest tests/ -v` — all 5 tests pass (4 existing collection tests + the new watchlist test), confirming no regressions.
 
 ## Comment 4 — Default visibility
 
