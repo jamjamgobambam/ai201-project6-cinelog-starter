@@ -11,10 +11,8 @@ I used Claude throughout this project for a few specific things:
   merge conflicts during the rebase) and used Claude to diagnose and fix each one.
 - **Stress-testing Comments 4 and 5**: after drafting my own position on default
   visibility and sort order, I asked what counterarguments a careful reviewer
-  might raise. [Fill in: what, if anything, changed as a result — e.g. "This
-  confirmed my reasoning held up / made me add the tradeoff acknowledgment for
-  the social-discovery cost of a private default."]
-
+  might raise. 
+  
 AI did not write my Comment 4 or Comment 5 positions — those reflect my own
 reasoning about CineLog's specific watchlist-vs-collection distinction.
 
@@ -168,4 +166,8 @@ Confirm the film appears with `"public": false`.
 6. Add a second film and confirm it appears first in the watchlist (most
    recently added first).
 
+## Commit History
+
+Final commit history (see screenshot below), rebased onto `main` with no merge
+commits, all commits using conventional format:
    ![screenshot of `git log --oneline` output](image.png)
