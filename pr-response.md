@@ -1,7 +1,16 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+
+I used Claude throughout this project in the following ways:
+
+**Codebase orientation:** I gave Claude the contents of `models.py`, `collection_service.py`, and `test_collection.py` and asked it to summarize what each file is responsible for and how the existing patterns work. This helped me understand the `verb_to_noun` naming convention and the deduplication pattern in `add_to_collection()` before I implemented the same pattern in `add_to_watchlist()`.
+
+**Understanding the test structure:** I asked Claude to explain what fixtures `test_collection.py` uses and what I would need to replicate to write a test in the same style. This helped me write `test_watchlist.py` faster by confirming the in-memory SQLite fixture pattern before I started.
+
+**Stress-testing design arguments (Comments 4 and 5):** After I wrote my own draft responses for the visibility default and sort order decisions, I asked Claude what counterarguments a careful code reviewer might raise. For Comment 4, it raised the reduced social engagement point — which I already had in mind but hadn't articulated clearly, so I strengthened that section. For Comment 5, the AI largely confirmed my reasoning rather than surfacing gaps. The final arguments are my own, grounded in how I understand the watchlist feature's purpose.
+
+**Conflict resolution guidance:** During the rebase, I used Claude to understand what the UUID refactor on `main` had changed in `models.py` and confirm that the correct fix was updating `WatchlistEntry.film_id` from `db.Integer` to `db.String(36)`.
 
 ---
 
@@ -78,4 +87,29 @@ Ran `git log --oneline` — branch history is linear with no merge commits. Ran 
 ---
 
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### What this PR does
+
+This PR adds a watchlist feature to CineLog. Users can save films they want to watch later via `POST /watchlist/<user_id>/add`, and retrieve their watchlist via `GET /watchlist/<user_id>`. The watchlist is separate from the collection (films already watched) — it is a to-watch queue.
+
+### Design decisions
+
+**Visibility default (`public=False`):** Watchlist entries default to private. Users must explicitly set `public=True` to share an entry. This protects users who don't expect their saved films to be visible, while still supporting social discovery for users who opt in.
+
+**Sort order (date-added, newest first):** The watchlist is sorted by `date_added` descending, matching how `get_collection()` works. This surfaces the most recently added film first, which is most relevant for a to-watch queue. A future `?sort=alpha` query parameter could expose alphabetical ordering for users who prefer it.
+
+### How to manually test
+
+1. Start the app: `python app.py`
+2. Add a film to a user's watchlist:
+```
+POST /watchlist/<user_id>/add
+Body: { "film_id": "<film_uuid>" }
+```
+3. Verify the entry is returned:
+```
+GET /watchlist/<user_id>
+```
+4. Try adding the same film again — should return an error (duplicate prevented).
+5. Try adding a film with a non-existent `film_id` — should return a 404-style error.
+6. Run the full test suite to verify all cases: `pytest tests/ -v`
