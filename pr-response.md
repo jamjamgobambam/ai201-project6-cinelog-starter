@@ -35,8 +35,16 @@ Ran `pytest tests/test_watchlist.py -v` — all 6 tests pass. Also ran `pytest t
 
 ## Comment 4 — Default visibility
 **My position:**
+I think we should revert this change and make the default `public=False`. 
+
 **Reasoning:**
+This is because:
+1. For forward positioning, we should err on the side of being conservative and making sure all user's privacy is respected.
+1. If needed, we can always give a UI prompt to the user to change it to public it any time so it is not hard to convey to the Users that making their `WatchList` visible to others is an option. 
+
 **Tradeoff acknowledged:**
+1. This is optimized for User trust and privacy so users don't feel like they have to intentionally set their data to private. 
+1. We will need Users to respond to a prompt (that we can create later) which might be hard considering Users generally don't want to deal with config/admin type tasks. 
 
 ## Comment 5 — Sort order
 **My position:**
