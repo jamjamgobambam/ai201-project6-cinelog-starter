@@ -35,11 +35,11 @@ One deliberate adaptation from a literal copy: the collection test's fake id is 
 
 ## Comment 5 — Sort order
 
-**My position:**
+**My position:** Keep the watchlist sorted alphabetically by title (`Film.title.asc()`), rather than switching to date-added order.
 
-**Reasoning:**
+**Reasoning:** A watchlist and a collection serve genuinely different purposes even though they're structurally similar. `get_collection()` (already-watched films) already sorts `date_added.desc()` — and that makes sense there, because a collection functions like a viewing log/journal: "what did I watch, and when." Recency is the organizing question. A watchlist is different: it's a queue of things you intend to do, and the question a user asks when they open it isn't "what did I add most recently?" — it's "what should I watch tonight?" That's a lookup/browse task, not a recency-review task, and alphabetical order is what makes a specific title easy to find once the list grows past a handful of entries — which is the exact point at which sort order starts to matter at all.
 
-**Engagement with reviewer's point:**
+**Engagement with reviewer's point:** "Most users want to see what they added recently" isn't wrong as a general instinct — it's exactly the reasoning that already justifies `get_collection()`'s newest-first order. But I think it's being applied to the wrong artifact here. Recency-of-addition matters when a list functions as a record of your own recent activity (a collection, a feed, an inbox). A watchlist isn't that — it's a list you return to over days or weeks to decide what to watch next, and what you added five minutes ago isn't inherently more relevant to that decision than what you added three weeks ago and still haven't gotten to. If anything, defaulting to newest-first risks burying older entries a user genuinely still wants to watch beneath whatever they most recently, and perhaps impulsively, added. Where I'd agree recency matters is confirming an add succeeded — but that's already handled: `add_to_watchlist()`'s route returns the created entry directly in its 201 response, so a user doesn't need the list re-sorted to confirm their action worked. If usage data later showed people scrolling through long watchlists specifically looking for what they just added, that would change my answer — but there's no such feature or evidence in this codebase today. I'd also flag that this change is a bit bigger than it looks: the current `.join(Film)` in `get_watchlist()` exists solely to support the alphabetical sort, so switching to date-added would mean dropping the join too, not just changing `order_by()`.
 
 ## Comment 6 — Rebase
 
