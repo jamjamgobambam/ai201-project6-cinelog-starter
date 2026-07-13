@@ -106,7 +106,6 @@ def test_add_to_collection_nonexistent_film_raises(app, sample_user):
         with pytest.raises(FilmNotFoundError):
             add_to_collection(user_id=sample_user, film_id=fake_film_id)
 
-
 # ── get_collection sort order ────────────────────────────────────────────────
 
 def test_get_collection_returns_newest_first(app, sample_user):
