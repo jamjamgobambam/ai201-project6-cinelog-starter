@@ -10,8 +10,10 @@ Renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_ser
 I searched the codebase to confirm no references to `save_to_watchlist` remained anywhere (imports, call sites, or tests). I ran the existing test suite (`pytest tests/`) to confirm the rename didn't break anything else. I also exercised the real REST endpoint, `POST /watchlist/<user_id>/add`, through the Flask test client to confirm `add_to_watchlist()` is correctly wired up end to end and returns a 201 with the expected entry.
 
 ## Comment 2 — Deduplication
-**What I did:**
+**What I did:** 
+Added deduplication logic to `add_to_watchlist()` in `services/watchlist_service.py`: it now checks for an existing `WatchlistEntry` with the same `(user_id, film_id)` before inserting, and raises a new `AlreadyInWatchlistError` if one is found — mirroring the pattern already used in `add_to_collection()`. Updated the `POST /watchlist/<user_id>/add` route in `routes/watchlist/watchlist.py` to catch `AlreadyInWatchlistError` and return a 409, consistent with how the collection endpoint handles `AlreadyInCollectionError`.
 **How I verified:**
+I ran the existing test suite (`pytest tests/`) to confirm nothing else broke. I also exercised the real REST endpoint through the Flask test client: the first `POST /watchlist/<user_id>/add` for a given film returns 201, and a second POST for the same film returns 409 with an "already in this user's watchlist" error, confirming no duplicate entry is created.
 
 ## Comment 3 — Missing test
 **What I did:**
