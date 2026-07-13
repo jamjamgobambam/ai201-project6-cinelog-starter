@@ -51,5 +51,29 @@ The "UUID conflict" the reviewer described, though, is not actually a git merge 
 
 **How I verified no conflict remains:** Ran `pytest tests/ -v` after the fix — all 5 tests pass (4 collection + 1 watchlist), confirming the `ImportError` is resolved and nothing else broke. Grepped the whole repo for `<<<<<<<`/`=======`/`>>>>>>>` conflict markers and found none. Ran `git log --graph --oneline` and `git rev-list --merges origin/main..HEAD` to confirm the rebased history is linear with no merge commits.
 
+## Stretch Features
+
+### `remove_from_watchlist()`
+
+**What I did:** Implemented `remove_from_watchlist(user_id, film_id)` in `services/watchlist_service.py`, mirroring `remove_from_collection()`'s pattern exactly: look up the `WatchlistEntry` via `.filter_by(user_id=user_id, film_id=film_id).first()`; if `None`, raise a new `NotInWatchlistError` (mirroring `NotInCollectionError`'s naming and placement — defined locally in `watchlist_service.py`, right next to `AlreadyInWatchlistError`); otherwise delete the entry, commit, and return `True`. Also added the symmetric `DELETE /watchlist/<user_id>/remove` route in `routes/watchlist/watchlist.py`, mirroring `routes/collection.py`'s `remove_film()` route — same shape: require `film_id` in the request body, `try`/`except NotInWatchlistError` → 404, success → 200 with a confirmation message.
+
+**Test:** `test_remove_from_watchlist_nonexistent_entry_raises` in `tests/test_watchlist.py` — asserts that removing a film never added to the watchlist raises `NotInWatchlistError`. There was no existing test to mirror directly here, since `tests/test_collection.py` has no test for `remove_from_collection()` at all (a pre-existing gap in the codebase, not something introduced by this change) — I followed the same fixture/assertion shape as the rest of `test_watchlist.py` instead.
+
+**How I verified:** Ran `pytest tests/ -v` after each change — all tests pass throughout, no regressions.
+
+### Second test (chosen edge case)
+
+**What I did:** Added `test_add_to_watchlist_duplicate_raises` to `tests/test_watchlist.py`, mirroring `test_add_to_collection_duplicate_raises`: add a film to the watchlist once (succeeds), add the same film again (asserts `AlreadyInWatchlistError` via `pytest.raises`), then query `WatchlistEntry` directly to confirm exactly one row exists — not just that an exception was raised.
+
+**Why I chose this case:** Comment 2 added deduplication logic to `add_to_watchlist()`, but at the time it was only ever verified with a throwaway script (see Comment 2's entry above) — run once, confirmed working, then discarded, with no permanent regression coverage left behind. That made it the most consequential untested path in the watchlist code, not an arbitrary pick — writing this test closes a real, already-identified gap rather than inventing a new edge case for its own sake.
+
+**How I verified:** `pytest tests/ -v` passes, 7/7, after adding this test.
+
+### Visibility toggle
+
+**What I did:** Added a `public` parameter to `add_to_watchlist(user_id, film_id, public=True)` in `services/watchlist_service.py`, passed straight through to `WatchlistEntry(..., public=public)`. Updated the `POST /watchlist/<user_id>/add` route in `routes/watchlist/watchlist.py` to read an optional `"public"` key from the request body via `data.get("public", True)`. A caller can now pass `{"film_id": "<uuid>", "public": false}` to add a private entry explicitly, or omit `public` entirely to keep the existing default. The default itself is unchanged from Comment 4's decision (`True`) — this only adds the ability to override it per call, it doesn't change what happens when nothing is specified.
+
+**How I verified:** Ran a manual check confirming the default (omitted `public`) still resolves to `True` and an explicit `public=False` sticks on the created entry. Then ran the full suite, `pytest tests/ -v` — 7/7 pass, since none of the existing tests pass `public` explicitly and so are unaffected by the new parameter.
+
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
