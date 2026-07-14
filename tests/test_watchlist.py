@@ -11,6 +11,8 @@ from services.watchlist_service import (
     add_to_watchlist,
     get_watchlist,
     AlreadyOnWatchlistError,
+    remove_from_watchlist,
+    NotOnWatchlistError,
 )
 from services.collection_service import FilmNotFoundError
 
@@ -68,6 +70,24 @@ def test_add_to_watchlist_creates_entry(app, sample_user, sample_film):
             user_id=sample_user, film_id=sample_film
         ).first()
         assert in_db is not None
+
+
+def test_add_to_watchlist_custom_visibility(app, sample_user, sample_film):
+    """
+    Adding a film with public=False should respect the visibility setting.
+    """
+    with app.app_context():
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film, public=False)
+
+        assert entry is not None
+        assert entry.public is False
+
+        # Verify it persisted as private
+        in_db = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).first()
+        assert in_db is not None
+        assert in_db.public is False
 
 
 # ── Deduplication ────────────────────────────────────────────────────────────
@@ -131,3 +151,34 @@ def test_get_watchlist_returns_newest_first(app, sample_user):
         # Blade Runner was added later, so it should come first
         assert titles[0] == "Blade Runner"
         assert titles[1] == "Alien"
+
+
+# ── Remove from watchlist ───────────────────────────────────────────────────
+
+def test_remove_from_watchlist_removes_entry(app, sample_user, sample_film):
+    """
+    Removing a film that is on the watchlist should delete the entry.
+    """
+    with app.app_context():
+        # Add first
+        add_to_watchlist(user_id=sample_user, film_id=sample_film)
+
+        # Remove
+        result = remove_from_watchlist(user_id=sample_user, film_id=sample_film)
+        assert result is True
+
+        # Verify it no longer exists
+        in_db = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).first()
+        assert in_db is None
+
+
+def test_remove_from_watchlist_not_found_raises(app, sample_user):
+    """
+    Removing a film that isn't on the watchlist should raise NotOnWatchlistError.
+    """
+    with app.app_context():
+        fake_film_id = 9999
+        with pytest.raises(NotOnWatchlistError):
+            remove_from_watchlist(user_id=sample_user, film_id=fake_film_id)
