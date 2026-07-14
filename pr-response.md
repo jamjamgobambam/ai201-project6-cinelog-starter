@@ -94,4 +94,3 @@ d632864 fix: add deduplication check to prevent duplicate watchlist entries
 06341bb fix: update WatchlistEntry film_id to UUID after main branch refactor
 d9db6ac fix: update film retrieval method to use db.session.get in collection and watchlist services
 3987537 added watchlist model and endpoint fixed a bug more changes
-(.venv) roshan@:~/repos/ai201-project6-cinelog-starter$ 
