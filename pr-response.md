@@ -21,15 +21,16 @@
 
 ## Comment 4 — Default visibility
 
-**My position:**
-**Reasoning:**
-**Tradeoff acknowledged:**
+**My position:** Private
+**Reasoning:** Sometimes a watcchlist reveals intent and not taste. Maybe a person is in a certain mood because of different events in their life that they don't want other to know. Having this default as private will protect the users from the beginning and if they want to change it they can do so later.
+**Tradeoff acknowledged:** I'm intentionally giving up some of the discovery/recommendation value that public-by-default would provide. I think this is an acceptable tradeoff because privacy-by-default is safer for users who never explicitly chose to be visible, and it doesn't foreclose the discovery feature — CineLog could still prompt users to make their watchlist public (e.g., "Make your watchlist public to get better recommendations"), which preserves the upside while keeping consent explicit rather than assumed.
+(Note: I'm documenting this as the recommended default per the review discussion; the actual public field in models.py remains True for this PR, as Comment 4 asked specifically for a documented decision rather than a required code change.)
 
 ## Comment 5 — Sort order
 
-**My position:**
-**Reasoning:**
-**Engagement with reviewer's point:**
+**My position:** I agree with having the defaul to 'date added'
+**Reasoning:** In a watchlist a user doesn't really choose the order based on alphabetical, the more recent movies are the ones that they have been more interested in recently. Therefore, it is better to have it with date added.
+**Engagement with reviewer's point:** I agree with the reviewer's core reasoning that most users want to see what they added recently, and I'd add one more reason supporting it: get_collection() already sorts by date_added.desc() (confirmed in test_get_collection_returns_newest_first), so sorting the watchlist the same way keeps the two features consistent — a user won't have to learn two different mental models for how their lists are ordered depending on which feature they're using. The one case where alphabetical could still matter is a user with a very large watchlist trying to locate one specific title, but that's better solved with a search/filter feature later, not by changing the default sort order.
 
 ## Comment 6 — Rebase
 
