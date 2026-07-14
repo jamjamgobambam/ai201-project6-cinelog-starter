@@ -1,7 +1,7 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how AI tools were used and what was verified manually. -->
+I used ChatGPT to stress-test my reasoning for the default watchlist visibility decision. After I chose to keep `public=True`, I asked what counterargument a careful reviewer might raise. The response emphasized the risk of users unintentionally sharing planned viewing activity. I kept my original position because CineLog is a community-oriented platform, but I revised the reasoning to acknowledge that privacy risk and proposed clear visibility controls and an account-level default in a production version.
 
 ## Comment 1 — Rename
 
@@ -31,21 +31,35 @@ I modeled the fixture setup and assertion structure after `test_add_to_collectio
 **How I verified:**  
 I first ran `pytest tests/test_watchlist.py -v` and confirmed that the new test passed independently. I then ran `pytest tests/ -v` and confirmed that the complete collection and watchlist test suite passed.
 
-## Comment 4 — Default Visibility
+## Comment 4 — Default visibility
 
-**My position:**
+**My position:**  
+I would keep `public=True` as the default for watchlist entries.
 
-**Reasoning:**
+**Reasoning:**  
+CineLog is a community film-tracking platform, so public watchlists support one of the platform’s main social values: film discovery through other users. A public default allows users to browse what friends and other community members plan to watch without requiring every creator to configure visibility before the feature becomes useful. It also makes watchlists consistent with the idea that CineLog is not only a private tracking tool, but a place where users share film interests and recommendations.
 
-**Tradeoff acknowledged:**
+This default optimizes for low-friction participation in the community. A new user can add films to a watchlist and immediately contribute useful discovery information to others without completing an additional privacy-setting step.
 
-## Comment 5 — Sort Order
+**Tradeoff acknowledged:**  
+A private default would better protect users who consider their planned viewing activity personal. It would minimize accidental sharing, but it would also reduce the usefulness of watchlists as a community discovery feature because many users may never change the default.
 
-**My position:**
+For a production version, I would keep the current public default but make the visibility clear in the interface and allow users to change either an individual entry’s visibility or their account-level default. That preserves CineLog’s social value while giving privacy-conscious users meaningful control.
 
-**Reasoning:**
+## Comment 5 — Sort order
 
-**Engagement with the reviewer's point:**
+**My position:**  
+I agree with the reviewer and would change the default watchlist order from alphabetical to date added, with the most recently added films shown first.
+
+**Reasoning:**  
+A watchlist is primarily a planning tool. Users are likely to return to it to find films they recently discovered and may want to watch soon. Sorting by newest first keeps those recent intentions visible at the top instead of forcing users to remember a title and search through an alphabetical list.
+
+This order also matches the existing `get_collection()` pattern, which sorts collection entries by `date_added` descending. Using the same ordering rule across the collection and watchlist features makes the application more predictable.
+
+**Engagement with the reviewer’s point:**  
+The reviewer noted that most users want to see what they added recently, and I agree. Alphabetical order is useful when a user already knows the title they are looking for, but it is less helpful for remembering recent discoveries. Since the primary behavior of a watchlist is revisiting recently saved films, newest-first better supports the expected use case.
+
+The tradeoff is that alphabetical order can be easier for very large watchlists. In a production version, I would keep newest-first as the default and later add optional sorting controls for title, date added, release year, or genre.
 
 ## Comment 6 — Rebase
 
