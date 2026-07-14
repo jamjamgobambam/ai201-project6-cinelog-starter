@@ -70,5 +70,15 @@ Added `test_get_watchlist_nonexistent_user_returns_empty` in `tests/test_watchli
 
 **How I verified:** Ran the full test suite (`pytest tests/`) and confirmed all 11 tests pass, including this one.
 
+## Add visibility toggle to add_to_watchlist
+**Implementation**
+Added an optional `public` parameter to `add_to_watchlist(user_id, film_id, public=True)` in `services/watchlist_service.py`, so callers can set visibility explicitly instead of relying on the `WatchlistEntry.public` column default. The default (`True`) preserves the existing behavior from Comment 4. Updated the `POST /watchlist/<user_id>/add` route in `routes/watchlist/watchlist.py` to read an optional `"public"` field from the request body (`data.get("public", True)`) and pass it through.
+
+**Tests added**
+Added `test_add_to_watchlist_defaults_to_public` (confirms the existing default still holds when `public` isn't passed) and `test_add_to_watchlist_respects_explicit_public_false` (confirms passing `public=False` persists correctly) to `tests/test_watchlist.py`.
+
+**How I verified**
+Ran the full test suite (`pytest tests/`) and confirmed all 13 tests pass. I also exercised the real REST endpoint through the Flask test client: `POST /watchlist/<user_id>/add` without a `public` field still returns an entry with `public: true`, and passing `"public": false` in the body returns an entry with `public: false`.
+
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
