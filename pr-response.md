@@ -30,9 +30,11 @@ The watchlist is a social-oriented feature, similar to archive or like. Most use
 This is an opt-out model, so it favors convenience over privacy. Users who do care about privacy have no protection until they notice the setting and manually switch it, and new users may not realize their watchlist is public by default. If privacy complaints become common, we should consider surfacing this default explicitly at signup or when a user first adds a film.
 
 ## Comment 5 — Sort order
-**My position:**
+Default to date added
 **Reasoning:**
+The watchlist represents intent to watch, and that intent is time-sensitive: a film added yesterday is more likely to reflect what a user is currently interested in than one added six months ago. Sorting by date added surfaces that recency signal automatically. Alphabetical order has no relationship to relevance, it just means the same films (e.g., anything starting with "A") permanently occupy the top of the list regardless of how long ago they were added or whether the user still cares about them, which actively buries newer, more relevant entries.
 **Engagement with reviewer's point:**
+This directly matches the maintainer's stated reasoning that "most users want to see what they added recently," so I'm implementing date-added (newest first) as the default rather than proposing a third option. Alphabetical sorting still has value as a way to browse or search a long list, so rather than dropping it entirely, it could be added later as an optional sort parameter, but that's a separate enhancement, not a reason to make it the default. I updated `get_watchlist()` in `services/watchlist_service.py` to order by `WatchlistEntry.date_added.desc()` instead of `Film.title.asc()`, consistent with how `get_collection()` already sorts by newest first. While testing this change, I also found that `get_watchlist()` was broken independent of sort order — it relied on a `WatchlistEntry.film` relationship that didn't exist in `models.py`, so any call to it raised an `AttributeError`. I added that relationship (`film = db.relationship("Film", backref="watchlist_entries", lazy=True)`) so the endpoint works at all, and added `test_get_watchlist_returns_newest_first` in `tests/test_watchlist.py`, mirroring `test_get_collection_returns_newest_first`, to verify the new sort order.
 
 ## Comment 6 — Rebase
 **What conflicted:**
