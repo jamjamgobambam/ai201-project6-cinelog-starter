@@ -85,3 +85,47 @@ Ran the full test suite (`pytest tests/`) and confirmed all 13 tests pass. I als
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### Overview
+Adds the watchlist feature to CineLog: users can save films they want to watch later, remove them, and view their watchlist. This introduces three endpoints under `/watchlist`:
+
+- `GET /watchlist/<user_id>` — returns the user's watchlist, sorted by most recently added first.
+- `POST /watchlist/<user_id>/add` — adds a film to the user's watchlist. Body: `{ "film_id": "<uuid>", "public": true }` (`public` optional, defaults to `true`).
+- `DELETE /watchlist/<user_id>/remove` — removes a film from the user's watchlist. Body: `{ "film_id": "<uuid>" }`.
+
+Backed by a new `WatchlistEntry` model (`user_id`, `film_id`, `date_added`, `public`), and a `services/watchlist_service.py` module (`add_to_watchlist`, `remove_from_watchlist`, `get_watchlist`) following the same `verb_to_noun` pattern and error-handling conventions already used by `services/collection_service.py`.
+
+### Design decisions
+- **Default visibility (`public=True`):** Watchlist entries default to public, since the feature is meant to support sharing/discovery (see Comment 4). Callers can opt out per entry by passing `"public": false` on add.
+- **Sort order (newest first):** `get_watchlist()` sorts by `date_added` descending rather than alphabetically, since recency is a better signal of current interest than title (see Comment 5).
+- **Deduplication:** `add_to_watchlist()` raises `AlreadyInWatchlistError` (409) if the film is already on the user's watchlist, rather than silently creating a duplicate entry — mirroring `add_to_collection()`'s existing `AlreadyInCollectionError` behavior.
+- **UUID film IDs:** `WatchlistEntry.film_id` is a UUID string (`db.String(36)`), consistent with `Film.id` after the `refactor: migrate film IDs from integer to UUID` change on `main` (see Comment 6).
+
+### Manual testing steps
+With the app running (`python app.py`, default `sqlite:///cinelog.db`):
+
+1. Create a user and a film (e.g. via the existing `/films` and a direct DB insert, or reuse IDs from `/collection` testing).
+2. Add a film to the watchlist:
+   ```
+   curl -X POST http://localhost:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_id>"}'
+   ```
+   Expect `201` with the new entry, `"public": true`.
+3. Add the same film again — expect `409` with an "already in this user's watchlist" error.
+4. View the watchlist:
+   ```
+   curl http://localhost:5000/watchlist/<user_id>
+   ```
+   Expect the film to appear, most-recently-added first if multiple entries exist.
+5. Add a film with `"public": false` — expect the returned entry to have `"public": false`.
+6. Remove a film:
+   ```
+   curl -X DELETE http://localhost:5000/watchlist/<user_id>/remove \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_id>"}'
+   ```
+   Expect `200` with `{"message": "Removed from watchlist"}`.
+7. Remove the same film again — expect `404` with a "not on this user's watchlist" error.
+
+Automated coverage: `pytest tests/test_watchlist.py` (13 tests covering add, dedup, nonexistent film, remove, not-in-watchlist, sort order, nonexistent user, and visibility toggle).
