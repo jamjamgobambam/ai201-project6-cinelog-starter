@@ -42,6 +42,54 @@ However, a "successful" rebase did not mean the result was correct. After the re
 I re-added the `WatchlistEntry` class to the current `models.py`, updating `film_id` to `db.String(36)` (matching the new UUID-based `Film.id`) instead of the old `db.Integer`, consistent with how `CollectionEntry.film_id` was already migrated. I also updated `test_add_to_watchlist_nonexistent_film_raises`, which had been using an integer fake ID (`999999`); it was still passing after the rebase, but only coincidentally, since a plain integer will never match a UUID string regardless of whether the test's underlying logic is correct. I changed it to use a properly formatted fake UUID (`"00000000-0000-0000-0000-000000000000"`), matching the pattern in `test_collection.py`.
 **How I verified no conflict remains:**Ran `git log --oneline origin/main..HEAD` to confirm a fully linear history with no merge commits. Ran the full test suite (`pytest tests/ -v`) — all 7 tests pass. Manually reviewed `models.py` to confirm `Film.id`, `CollectionEntry.film_id`, and `WatchlistEntry.film_id` are all consistently `db.String(36)`.
 
+### Final commit history
+
+![git log output](screenshots/git-log.png)
+
 ## PR Description
+
+### What this feature does
+
+This PR adds a watchlist feature to CineLog, letting users save films they want to watch later — distinct from their collection, which tracks films they've already watched. It includes:
+
+- A `WatchlistEntry` model linking users to films they intend to watch, with a `date_added` timestamp and a `public` visibility flag
+- `add_to_watchlist(user_id, film_id)` — adds a film to a user's watchlist, with validation for nonexistent films and duplicate entries
+- `get_watchlist(user_id)` — returns a user's watchlist, sorted by most recently added
+- REST endpoints: `GET /watchlist/<user_id>` and `POST /watchlist/<user_id>/add`
+
+### Design decisions
+
+**Default visibility (`public`):** I'm recommending watchlists default to **private** (`public=False`), rather than the current `public=True` in the model. A watchlist reveals current interest and intent — arguably more personal than a collection, which is just historical fact about films already watched. Defaulting to private protects users who never explicitly chose to be visible, while still preserving the option for users to opt into a public watchlist later (e.g., for social discovery/recommendations based on shared taste). See Comment 4 in `pr-response.md` for full reasoning. Note: the code itself still has `public=True` as the model default in this PR — this section documents the recommended decision per review discussion, per what Comment 4 asked for.
+
+**Sort order:** Watchlists are sorted by `date_added` descending (most recent first), rather than alphabetically. This matches how `get_collection()` already sorts, keeping a consistent mental model across both features, and better reflects how users actually think about a "want to watch" list — recently added films are usually top of mind. See Comment 5 in `pr-response.md` for full reasoning.
+
+### How to manually test
+
+1. Start the app:
+
+```bash
+   python app.py
+```
+
+2. Create a user and a film via the existing endpoints (or directly via the Python shell/database), noting their `id`s.
+3. Add a film to a user's watchlist:
+
+```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_id>"}'
+```
+
+Expect a `201` response with the created entry. 4. Try adding the same film again — expect an error indicating it's already on the watchlist (no duplicate created). 5. Try adding a `film_id` that doesn't exist — expect a "film not found" error. 6. View the watchlist:
+
+```bash
+   curl http://127.0.0.1:5000/watchlist/<user_id>
+```
+
+Add a second film and confirm it appears **first** in the response (most recently added first). 7. Run the automated test suite to confirm all cases pass:
+
+```bash
+   pytest tests/ -v
+```
 
 <!-- Written at the end -->
