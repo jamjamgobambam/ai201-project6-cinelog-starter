@@ -14,8 +14,8 @@
 **How I verified:** Ran a manual script against an in-memory SQLite app: added a film to a watchlist (succeeded), then attempted to add the same film again and confirmed `AlreadyInWatchlistError` was raised instead of creating a duplicate row.
 
 ## Comment 3 — Missing test
-**What I did:**
-**How I verified:**
+**What I did:** Created `tests/test_watchlist.py` and wrote `test_add_to_watchlist_nonexistent_film_raises`, modeled directly on `test_add_to_collection_nonexistent_film_raises` in `tests/test_collection.py`. I reused the same `app` and `sample_user` fixtures (fixture bodies copied as-is since they're generic, not collection-specific) and the same assertion shape: construct a fake UUID that doesn't exist in the DB, then assert `pytest.raises(FilmNotFoundError)` when calling `add_to_watchlist()` with it. I didn't need a `sample_film` fixture for this test since the whole point is that no matching film exists.
+**How I verified:** Ran `pytest tests/test_watchlist.py -v` — passed. Then ran the full suite with `pytest tests/ -v` — all 5 tests (4 existing collection tests + the new watchlist test) pass, confirming the new test file doesn't break anything else.
 
 ## Comment 4 — Default visibility
 **My position:**
