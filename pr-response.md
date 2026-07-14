@@ -32,7 +32,7 @@ I modeled the test after `test_add_to_collection_nonexistent_film_raises` in `te
 Keep public=True as the default for new entries
 
 **Reasoning**
-CineLog is generally public for the community to track watching and defaulting to public means more visibility. If users have to manually set to public there would be less of a public community.
+CineLog is generally public for the community to track watching and defaulting to public means more visibility. If users have to manually set to public there would be less of a public community. A public default allows friends to discover what a user plans to watch without having to toggle more options
 
 **Tradeoff acknowledged**
 public=False by default would protect users who want to remain private. Could add a toggle if they want to make the default private for these specific users.
@@ -56,7 +56,7 @@ While rebasing `feature/watchlist` onto `main`, two things went wrong. First, my
 I re-added `WatchlistEntry` to `models.py` with `film_id` as `db.String(36)` (UUID) instead of `db.Integer`, added the `watchlist_entries` relationship on `Film`, and updated the `film_id` docstring in `services/watchlist_service.py` to document it as a UUID string. I also updated the route docstring in `routes/watchlist/watchlist.py`.
 
 **How I verified:**
-`git rebase main` completed with a linear history (no merge commits on my branch). `pytest tests/ -v` passes all 4 tests. The fix is committed as `fix: update WatchlistEntry film_id to UUID after main branch refactor`.
+`git rebase main` completed with a linear history (no merge commits on my branch). `pytest tests/ -v` passes all 5 tests. The fix is committed as `fix: update WatchlistEntry film_id to UUID after main branch refactor`.
 
 ## PR Description
 
@@ -78,17 +78,20 @@ Watchlsits are sorted by the date_added() to keep the user's most recent profile
    curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
      -H "Content-Type: application/json" \
      -d '{"film_id": "<uuid-from-step-2>"}'
+    ```
+5. View watchlist: `curl http://127.0.0.1:5000/watchlist/<user_id>`
+6. Confirm duplicate returns 409 (run the same POST from step 4 again)
+7. Run automated tests: `source .venv/bin/activate && pytest tests/ -v`
 
 ## Commit History
-150a916 (HEAD -> feature/watchlist) docs: add pr-response.md with visibility and sort order decisions
-943fc3f fix: sort watchlist by date added newest first
-37f848b test: add test for nonexistent film_id in add_to_watchlist
-222c450 fix: add deduplication check to prevent duplicate watchlist entries
-3701852 fix: rename save_to_watchlist to add_to_watchlist per naming convention
-8156e55 fix: update WatchlistEntry film_id to UUID after main branch refactor
-968331d fix: update film retrieval method to use db.session.get in collection and watchlist services
-6cb836c added watchlist model and endpoint fixed a bug more changes
-bbe206c (upstream/main, origin/main, origin/HEAD, main) Merge pull request #2 from ascherj/chore/add-gitignore
-718a9a8 chore: add .gitignore for generated files
-07ca580 refactor: migrate film IDs from integer to UUID
-014ae54 feat: initial CineLog API with film collection feature
+63159a8 (HEAD -> feature/watchlist) docs: added AI usage section
+42f99ae docs: update pr-response.md with PR description and commit history
+51c9f7f docs: add pr-response.md with visibility and sort order decisions
+2f9df45 fix: sort watchlist by date added newest first
+d41057e test: add test for nonexistent film_id in add_to_watchlist
+d632864 fix: add deduplication check to prevent duplicate watchlist entries
+329ccb8 fix: rename save_to_watchlist to add_to_watchlist per naming convention
+06341bb fix: update WatchlistEntry film_id to UUID after main branch refactor
+d9db6ac fix: update film retrieval method to use db.session.get in collection and watchlist services
+3987537 added watchlist model and endpoint fixed a bug more changes
+(.venv) roshan@:~/repos/ai201-project6-cinelog-starter$ 
