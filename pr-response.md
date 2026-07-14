@@ -6,18 +6,20 @@
   - **Comment 4:** The critique showed my original argument (keep `public=True`, citing `CollectionEntry`'s lack of a visibility field as precedent) was weaker than I'd assumed — an unbuilt viewer isn't evidence of a "public by default" design decision, and it flagged a reversibility problem I hadn't considered: once a discovery feature reads existing rows, a public default can't be un-shipped retroactively for data already created. That changed my conclusion — I flipped my position to `public=False` and updated the model accordingly.
   - **Comment 5:** The critique showed my "consistency with `get_collection()`" argument was doing more work than it deserved (shared column name ≠ shared semantics) and called out that deferring the alphabetical-navigability cost to a future `?sort=` parameter that doesn't exist yet wasn't a real mitigation, just a promise. I kept my final position (date-added descending) because I still think it serves the primary use case, but I rewrote the reasoning to drop the weak consistency argument and to state the alphabetical-navigability cost and the "backlog rot" risk as accepted tradeoffs rather than implying they're already solved.
   - In both cases the final written reasoning above is mine — the AI's role was pressure-testing gaps, not generating the argument.
+- **Commit history cleanup (before opening the PR):** After running `git rebase -i` to clean up commit messages, I gave a fresh AI instance the resulting `git log --oneline` plus the diff of the one commit I was unsure about, and asked verbatim: "Do these commit messages follow conventional commit format? Are any messages bundling multiple logical changes that should be separate commits?" It correctly identified that `fix: update film retrieval method to use db.session.get in collection and watchlist services` bundled two unrelated changes (an ORM method swap in two service files, and an unrelated blueprint-import-path fix in `app.py`). I checked that against the actual diff myself before acting on it — it was right — and split it into two commits (`fix: register watchlist blueprint from correct module path` and `fix: use db.session.get instead of deprecated Film.query.get`). Full details in the "Commit History Cleanup" section below.
+- **Overall approach:** every design argument (Comments 4, 5, and the commit-hygiene check above) started as my own draft or my own manual verification; AI was used specifically to find gaps in reasoning or process compliance I'd already committed to on paper, not to originate the position. Where AI's critique didn't change my conclusion (Comment 5's core position), I said so explicitly rather than adopting a change just because a critique existed.
 
 ## Comment 1 — Rename
 **What I did:** Renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_service.py` so it matches the `verb_to_noun` convention used elsewhere (e.g. `add_to_collection()`). Updated the docstring's summary line to match ("Add a film..." instead of "Save a film...").
-**How I verified:** Ran a project-wide search for `save_to_watchlist` (`grep -rn "save_to_watchlist"`, excluding `.venv`) both before and after the change. Before the rename it turned up two call sites: the definition in `services/watchlist_service.py` and the import + call in `routes/watchlist/watchlist.py` (which does `from services.watchlist_service import save_to_watchlist, get_watchlist` and then `save_to_watchlist(user_id=..., film_id=...)`). I updated both. After the change, the same search returned zero matches, confirming no call sites were missed. Committed as its own commit (`b0682aa` after the Comment 6 rebase; originally `d8da64d`).
+**How I verified:** Ran a project-wide search for `save_to_watchlist` (`grep -rn "save_to_watchlist"`, excluding `.venv`) both before and after the change. Before the rename it turned up two call sites: the definition in `services/watchlist_service.py` and the import + call in `routes/watchlist/watchlist.py` (which does `from services.watchlist_service import save_to_watchlist, get_watchlist` and then `save_to_watchlist(user_id=..., film_id=...)`). I updated both. After the change, the same search returned zero matches, confirming no call sites were missed. Committed as its own commit (`68ad205` after the history cleanup described below; originally `d8da64d`).
 
 ## Comment 2 — Deduplication
 **What I did:** Read `add_to_collection()` in `services/collection_service.py` to understand its dedup pattern: before inserting, it runs `CollectionEntry.query.filter_by(user_id=user_id, film_id=film_id).first()`, and if a row comes back it raises `AlreadyInCollectionError` instead of inserting a duplicate. I wrote the equivalent for the watchlist myself: added an `AlreadyInWatchlistError` exception class to `services/watchlist_service.py`, then in `add_to_watchlist()` (after the `FilmNotFoundError` check, before creating the entry) query `WatchlistEntry.query.filter_by(user_id=user_id, film_id=film_id).first()` and raise `AlreadyInWatchlistError` if an entry already exists.
-**How I verified:** Ran a small manual script against an in-memory test app: created a user and a film, called `add_to_watchlist()` once (succeeds, returns an entry), then called it again with the same `user_id`/`film_id` — confirmed it raised `AlreadyInWatchlistError` instead of inserting a second row. Also ran the full test suite (`pytest tests/ -v`) to confirm the existing collection tests still pass unaffected. Committed separately from the rename (`a8645cf` after the Comment 6 rebase; originally `0d25c62`).
+**How I verified:** Ran a small manual script against an in-memory test app: created a user and a film, called `add_to_watchlist()` once (succeeds, returns an entry), then called it again with the same `user_id`/`film_id` — confirmed it raised `AlreadyInWatchlistError` instead of inserting a second row. Also ran the full test suite (`pytest tests/ -v`) to confirm the existing collection tests still pass unaffected. Committed separately from the rename (`d3d4693` after the history cleanup described below; originally `0d25c62`).
 
 ## Comment 3 — Missing test
 **What I did:** Created `tests/test_watchlist.py`, modeled directly on `tests/test_collection.py`. I used `test_add_to_collection_nonexistent_film_raises` as the template: same `app` fixture (in-memory SQLite app via `create_app`), same `sample_user` fixture, and the same assertion shape — call the service function with a `film_id` that doesn't exist and assert it raises `FilmNotFoundError` via `pytest.raises`. The watchlist version is `test_add_to_watchlist_nonexistent_film_raises`, calling `add_to_watchlist()` instead of `add_to_collection()`.
-**How I verified:** Ran `pytest tests/test_watchlist.py -v` — 1 passed. Then ran the full suite `pytest tests/ -v` — all 5 tests passed (4 existing collection tests + the new watchlist test). Committed the new test file on its own (`810f119` after the Comment 6 rebase; originally `1dff66b`).
+**How I verified:** Ran `pytest tests/test_watchlist.py -v` — 1 passed. Then ran the full suite `pytest tests/ -v` — all 5 tests passed (4 existing collection tests + the new watchlist test). Committed the new test file on its own (`0625eef` after the history cleanup described below; originally `1dff66b`).
 
 ## Comment 4 — Default visibility
 **My position:** Flip the default from `public=True` to `public=False` (private by default). This reverses my first instinct, after stress-testing it — see AI Usage.
@@ -50,7 +52,93 @@ Separately, an untracked, UTF-16-encoded `.gitignore` already sitting in my work
 
 For the `models.py` conflict: kept the `WatchlistEntry` class (it only lives on this branch) and updated `WatchlistEntry.film_id` from `db.Integer` to `db.String(36)` so it matches the UUID type now used by `Film.id` and `CollectionEntry.film_id` on main — the actual "UUID conflict" the task called out. I also updated the stale docstring in `add_to_watchlist()` (`services/watchlist_service.py`) that still said `film_id (int): ID of the film. (Note: integer — pre-refactor)`, changing it to `film_id (str): UUID of the film.` to match reality; that line wasn't in conflict, but it was clearly documenting the pre-refactor assumption Comment 6 exists to close out. No other files conflicted — `routes/watchlist/watchlist.py`, the rest of `services/watchlist_service.py`, and `tests/test_watchlist.py` applied cleanly because none of them hard-code `film_id`'s type; they only ever pass it through as an opaque value.
 
-**How I verified no conflict remains:** After `git rebase --continue` finished, ran `pytest tests/ -v` — all 6 tests passed, including both watchlist tests, which exercise `add_to_watchlist()`/`get_watchlist()` against real `Film`/`User` rows and would surface a lingering type mismatch (e.g. a foreign-key join silently returning nothing) even though SQLite doesn't enforce column types strictly. Ran `grep -rn "db.Integer" ` scoped to `film_id` across the repo (excluding `.venv`) and found no remaining hits. Confirmed history is linear with `git log --oneline --graph feature/watchlist ^origin/main` (nine single-parent commits, no merge nodes) and `git log --merges feature/watchlist ^origin/main`, which returned empty — zero merge commits on the branch.
+**How I verified no conflict remains:** After `git rebase --continue` finished, ran `pytest tests/ -v` — all 6 tests passed, including both watchlist tests, which exercise `add_to_watchlist()`/`get_watchlist()` against real `Film`/`User` rows and would surface a lingering type mismatch (e.g. a foreign-key join silently returning nothing) even though SQLite doesn't enforce column types strictly. Ran `grep -rn "db.Integer"` scoped to `film_id` across the repo (excluding `.venv`) and found no remaining hits. Confirmed history is linear with `git log --oneline --graph feature/watchlist ^origin/main` (single-parent commits only, no merge nodes) and `git log --merges feature/watchlist ^origin/main`, which returned empty — zero merge commits on the branch. (Commit hashes below reflect one more pass of cleanup after this — see next section.)
+
+## Commit History Cleanup (`git rebase -i`)
+Before opening the PR, I re-examined every commit on the branch relative to `origin/main` (`git log --oneline origin/main..HEAD`, 10 commits at the time) against CONTRIBUTING.md's rules: conventional prefixes only (`feat:`/`fix:`/`test:`/`docs:`/`refactor:`/`chore:`), and one logical change per commit.
+
+**What I found and fixed via `git rebase -i HEAD~10`:**
+- `added watchlist model and endpoint / fixed a bug / more changes` — three non-conventional, vague lines in one message. Reworded to `feat: add watchlist service functions and API endpoint`. (Checking the diff, this commit didn't actually add the `WatchlistEntry` model — that was already scaffolded in the repo's first commit — so I made sure the reworded message described what the commit actually changed: the service functions, the route, and the blueprint registration, not the model.)
+- `rename: save_to_watchlist -> add_to_watchlist` — `rename:` isn't one of the allowed prefixes. Reworded to `fix: rename save_to_watchlist to add_to_watchlist per naming convention`.
+- `feat: add deduplication check to add_to_watchlist` — a dedup guard on an existing function is closer to `fix:` (correcting missing-validation behavior) than `feat:` (a new feature/endpoint), so I reworded it to `fix: add deduplication check to prevent duplicate watchlist entries`.
+- The two `docs:` commits kept their prefix but got more accurate summaries of what was actually in the diff at that point (`docs: add pr-response.md documenting Comments 1-5`, `docs: add Comment 6 rebase writeup to pr-response.md`).
+
+**AI check:** Per the instructions, I gave a fresh AI instance (no prior context on this branch) the `git log --oneline` output plus the full diff of the one commit I was least sure about — `fix: update film retrieval method to use db.session.get in collection and watchlist services` — and asked exactly: "Do these commit messages follow conventional commit format? Are any messages bundling multiple logical changes that should be separate commits?"
+
+It confirmed all prefixes were valid, but flagged that this one commit bundled two unrelated changes: (1) switching `Film.query.get()` to `db.session.get()` in `collection_service.py` and `watchlist_service.py` (a real single logical change, same fix applied consistently), and (2) an unrelated one-line fix in `app.py` correcting the watchlist blueprint's import path (`from routes.watchlist import watchlist_bp` → `from routes.watchlist.watchlist import watchlist_bp`) — a module-layout fix the commit message never mentioned. I verified this myself against the actual diff before acting on it (the app.py hunk really is unrelated to the ORM method change) and split the commit in two via `git rebase -i` + `edit`: `fix: register watchlist blueprint from correct module path` and `fix: use db.session.get instead of deprecated Film.query.get`.
+
+**Final verification:** `pytest tests/ -v` (6 passed), `git log --merges origin/main..HEAD` (empty — no merge commits), and `git log --oneline origin/main..HEAD`:
+
+```
+a6145dc docs: add Comment 6 rebase writeup to pr-response.md
+2445d43 docs: add pr-response.md documenting Comments 1-5
+0883fb6 fix: default watchlist entries to private
+f8d13b6 fix: sort get_watchlist by date added, newest first
+2ef205e fix: add missing Film<->WatchlistEntry relationship
+0625eef test: add test_add_to_watchlist_nonexistent_film_raises
+d3d4693 fix: add deduplication check to prevent duplicate watchlist entries
+68ad205 fix: rename save_to_watchlist to add_to_watchlist per naming convention
+cbfedc2 fix: use db.session.get instead of deprecated Film.query.get
+b00f892 fix: register watchlist blueprint from correct module path
+9bd9bfb feat: add watchlist service functions and API endpoint
+```
+
+(Note: these hashes will change again once this documentation commit itself is added to the branch, since rewriting history reassigns every descendant hash — that's expected with `rebase -i` and is why the doc references "after the history cleanup" rather than hard-coding a hash that outlives this commit.)
+
+*(Note: I don't have a way to take an actual screen-capture image from this environment — the block above is the real `git log --oneline` output, not a mockup. Swap in an actual screenshot of this output before final submission if the assignment requires an image file rather than text.)*
 
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### What this feature does
+Adds a **watchlist** to CineLog: a per-user list of films they intend to watch later, distinct from `collection` (films already watched). Two endpoints, mirroring the shape of the existing collection feature:
+
+- `GET /watchlist/<user_id>` — returns the user's watchlist, sorted by date added (newest first).
+- `POST /watchlist/<user_id>/add` — adds a film (`{"film_id": "<uuid>"}`) to a user's watchlist and returns the created entry (`201`).
+
+Each entry tracks `date_added` and a `public` flag (currently unused by any endpoint — no viewer for other users' watchlists exists yet, but the field is there for a future "see what your friends want to watch" discovery feature). Duplicate adds and adds for a nonexistent film are both rejected at the service layer (`AlreadyInWatchlistError`, `FilmNotFoundError`).
+
+### Design decisions
+1. **Visibility default — `WatchlistEntry.public` defaults to `False` (private).** No feature currently reads this field to expose one user's watchlist to another, so nothing observable changes today either way — but the choice still matters because it's effectively permanent for every row created before a future discovery feature ships (that feature can't retroactively ask existing rows for consent). I optimized for user trust over immediate feature growth: private-by-default costs nothing now and is the only reversible choice going forward. Full reasoning and the counterargument I weighed against are in Comment 4 above.
+2. **Sort order — `get_watchlist()` sorts by `date_added` descending (newest first),** not alphabetically by title. The watchlist is a queue of current intent ("what do I feel like watching"), and the most recently added film best reflects that; alphabetical lookup is a real but secondary need better served later by an opt-in sort parameter. Full reasoning and the tradeoffs I'm accepting (backlog rot, no alphabetical lookup yet) are in Comment 5 above.
+
+### How to manually test
+There's no admin endpoint for creating users or films (films are meant to be seeded, per `routes/films.py`'s docstring), so seed one user and one film once via the app's own context before hitting the HTTP endpoints:
+
+```bash
+pip install -r requirements.txt
+python -c "
+from app import create_app, db
+from models import User, Film
+app = create_app()
+with app.app_context():
+    u = User(username='demo', email='demo@example.com')
+    f = Film(title='Demo Film', year=2024, genre='Drama')
+    db.session.add_all([u, f])
+    db.session.commit()
+    print('user_id:', u.id)
+    print('film_id:', f.id)
+"
+```
+
+Then, in a separate terminal, start the app and exercise the endpoints with the printed IDs (`localhost:5000`):
+
+```bash
+python app.py
+# in another terminal, substitute the user_id / film_id printed above:
+curl http://localhost:5000/watchlist/<user_id>
+# -> [] (empty watchlist)
+
+curl -X POST http://localhost:5000/watchlist/<user_id>/add \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_id>"}'
+# -> 201, entry JSON with "public": false (confirms Comment 4's private-by-default)
+
+curl http://localhost:5000/watchlist/<user_id>
+# -> the one film, confirming it now shows up in the list
+
+# add a second film the same way, then re-check the list — the most
+# recently added film should now be first (confirms Comment 5's
+# date_added-descending sort, not alphabetical)
+```
+
+**Known limitation surfaced by manual testing, not fixed in this PR:** `routes/watchlist/watchlist.py` doesn't currently catch `FilmNotFoundError` or `AlreadyInWatchlistError` the way `routes/collection.py` catches their collection equivalents — so POSTing a nonexistent `film_id`, or the same `film_id` twice, currently returns a raw `500` instead of a clean `404`/`409`. None of the six review comments this PR addresses asked for route-level error handling, so I didn't add it here, but it's a natural follow-up now that the service layer raises those exceptions.
