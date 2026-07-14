@@ -38,8 +38,15 @@ This directly matches the maintainer's stated reasoning that "most users want to
 
 ## Comment 6 — Rebase
 **What conflicted:**
+I rebased `feature/watchlist` onto `main`, which had merged `refactor: migrate film IDs from integer to UUID` (`Film.id` changed from `db.Integer` to `db.String(36)`). My watchlist code still assumed integer film IDs, so rebasing surfaced two conflicts:
+- `.gitignore` — a trivial conflict from `.pytest_cache/` being added on both branches independently.
+- `models.py` — a real conflict: `WatchlistEntry` had never been re-added on top of main's refactored version of the file (none of my replayed commits' diffs actually touched that class, since it originated before the branch diverged), and the copy that did land still declared `film_id = db.Column(db.Integer, db.ForeignKey("film.id"), ...)`, which no longer matched `Film.id`'s new UUID type.
+
 **How I resolved it:**
+I resolved `.gitignore` by keeping the union of ignored paths (`.pytest_cache/`, `.venv/`, `venv/`). I resolved `models.py` by restoring `WatchlistEntry` and changing `film_id` to `db.String(36)`, matching `Film.id` and the pattern already used by `CollectionEntry.film_id`. I then searched the rest of the watchlist code for any remaining integer-ID assumptions and updated them: the `film_id (int)` docstring in `add_to_watchlist()` (`services/watchlist_service.py`) now reads `film_id (str): UUID of the film.`, and the `Body: { "film_id": <int> }` docstring in the `/watchlist/<user_id>/add` route (`routes/watchlist/watchlist.py`) now reads `Body: { "film_id": "<uuid>" }`. In `tests/test_watchlist.py`, `test_add_to_watchlist_nonexistent_film_raises` used `fake_film_id = 999999` (an int), which no longer meaningfully tests against a UUID-typed column, so I changed it to `"00000000-0000-0000-0000-000000000000"`, consistent with how `test_collection.py` tests the same case.
+
 **How I verified no conflict remains:**
+After `git rebase --continue` completed, `git status` showed a clean working tree with no unmerged paths, and `git rebase --continue` reported "Successfully rebased and updated refs/heads/feature/watchlist." I ran `git log --graph --oneline` to confirm the branch history is linear on top of main's refactor commit, with no new merge commits introduced by the rebase (`git log --merges` shows only the pre-existing `Merge pull request #2` from main, not anything created locally). Finally, I ran the full test suite (`pytest tests/`) and confirmed all 8 tests pass, including the watchlist tests exercising the UUID-typed `film_id`.
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
