@@ -1,7 +1,12 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- placeholder, filled in at the end -->
+This entire pass through the PR was done with Claude Code (an AI coding agent), at the user's direction, rather than AI being used as a supplementary tool alongside manual work. Concretely, the agent:
+- Read `models.py`, `services/collection_service.py`, `routes/collection.py`, and `tests/test_collection.py` first to learn the project's naming/error-handling/test conventions before touching any review comments, per the project's own guidance.
+- Located the six review comments by resolving the fork's parent repository via the GitHub API and reading the actual open PR (`jamjamgobambam/ai201-project6-cinelog-starter#1`) — three inline review comments (rename, dedup, sort order) and three issue-level comments (visibility, missing test, rebase) — rather than guessing their content.
+- Implemented Comments 1–3 and the three stretch features by directly modeling each change on the existing collection code (e.g., `AlreadyOnWatchlistError`/`NotOnWatchlistError` mirror `AlreadyInCollectionError`/`NotInCollectionError`; the DELETE route mirrors `routes/collection.py`).
+- Drafted the Comment 4 and Comment 5 design-decision reasoning above. **Caveat for the reader:** the project's own instructions are explicit that these two responses need to reflect a human's specific judgment about CineLog's context, not a generic AI-generated argument, and that graders can tell the difference. Since an agent wrote the draft rather than stress-testing a human-authored one, treat the Comment 4/5 sections above as a first draft to be read, argued with, and edited into your own words before submitting — particularly the tradeoffs you personally find most/least convincing.
+- Ran `pytest tests/ -v` after every code change (not just at the end) to catch regressions immediately, which is how the rebase's silent `WatchlistEntry` deletion was caught in Comment 6.
 
 ## Comment 1 — Rename
 **What I did:** Renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_service.py` to match the project's `verb_to_noun` naming convention (`add_to_collection`, `remove_from_collection`). Updated the one call site in `routes/watchlist/watchlist.py`.
@@ -39,5 +44,84 @@
 
 **How I verified no conflict remains:** `git status` showed a clean tree with no unresolved markers after the rebase finished, and `git log --oneline main..feature/watchlist` shows only this branch's own commits with no merge commits — but I treated a "clean" rebase as unproven rather than done. I read the rebased `models.py` in full before moving on, which is how I caught the missing `WatchlistEntry` class (its own relationship line, `Film.watchlist_entries`, was still referencing a class that no longer existed). After restoring it, I ran `pytest tests/ -v` and confirmed the full suite passes (11/11), including the watchlist tests that exercise the now-UUID `film_id` end to end.
 
+## Stretch Features
+
+**`remove_from_watchlist(user_id, film_id)`:** Added to `services/watchlist_service.py`, mirroring `remove_from_collection()`'s shape exactly — looks up the entry, raises a new `NotOnWatchlistError` (parallel to `NotInCollectionError`) if it's missing, otherwise deletes and returns `True`. Wired to `DELETE /watchlist/<user_id>/remove`, catching `NotOnWatchlistError` and returning 404, matching `routes/collection.py`'s remove endpoint. Tests: `test_remove_from_watchlist_deletes_entry` and `test_remove_from_watchlist_not_present_raises`.
+
+**Second test (edge case of my choosing):** `test_get_watchlist_returns_alphabetical_order`. I picked this one specifically because it wasn't just "another edge case" — it's the regression test for the Comment 5 decision. I added a film that would sort first under a date-added scheme but last alphabetically, so the test would actually fail if someone later flips the sort order without updating this file. Documenting a design decision in prose is easy to skim past; a failing test is not.
+
+**Visibility toggle:** Added an explicit `public` parameter (default `True`) to `add_to_watchlist()` and to the `POST /watchlist/<user_id>/add` request body, so a caller can set visibility at creation time instead of only through the model default. Test: `test_add_to_watchlist_respects_explicit_public_false`. This is the concrete mitigation referenced in the Comment 4 tradeoff above.
+
 ## PR Description
-<!-- placeholder, filled in at the end -->
+
+**What this feature does:** Adds a watchlist to CineLog — a list of films a user wants to watch but hasn't yet, distinct from their collection (films already watched). Endpoints:
+
+| Method | Endpoint | Description |
+|--------|----------|--------------|
+| GET | `/watchlist/<user_id>` | List a user's watchlist, alphabetical by title |
+| POST | `/watchlist/<user_id>/add` | Add a film (`film_id`, optional `public`, defaults `true`) |
+| DELETE | `/watchlist/<user_id>/remove` | Remove a film (`film_id`) |
+
+Adding a film that's already on the watchlist returns `409`; adding a film that doesn't exist returns `404`; removing a film that isn't on the watchlist returns `404`.
+
+**Design decisions made:**
+1. **Default visibility (`public=True`)** — chosen to support CineLog's community/discovery use case out of the box, with an explicit `public` override added so privacy-conscious users aren't stuck with the default. Full reasoning in Comment 4 above.
+2. **Sort order (alphabetical by title)** — kept alphabetical rather than switching to date-added, because a watchlist is browsed to decide what to watch next rather than reviewed as a timeline of recent activity. Full reasoning and engagement with the reviewer's point in Comment 5 above.
+
+**How to manually test end to end:**
+```bash
+python app.py
+# in another terminal:
+
+# 1. Create a user and a film via the existing endpoints (or use existing seed data / IDs).
+
+# 2. Add a film to the watchlist (defaults to public):
+curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_uuid>"}'
+
+# 3. Add the same film again — expect 409 Conflict:
+curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_uuid>"}'
+
+# 4. Add a film with public=false:
+curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<other_film_uuid>", "public": false}'
+
+# 5. View the watchlist — confirm both films appear, alphabetical by title,
+#    and the second entry's "public" field is false:
+curl http://127.0.0.1:5000/watchlist/<user_id>
+
+# 6. Remove a film — expect 200:
+curl -X DELETE http://127.0.0.1:5000/watchlist/<user_id>/remove \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_uuid>"}'
+
+# 7. Remove it again — expect 404:
+curl -X DELETE http://127.0.0.1:5000/watchlist/<user_id>/remove \
+  -H "Content-Type: application/json" \
+  -d '{"film_id": "<film_uuid>"}'
+```
+Automated coverage: `pytest tests/test_watchlist.py -v` (7 tests) and `pytest tests/ -v` for the full suite (11 tests, all passing).
+
+## Commit History
+
+`git log --oneline main..feature/watchlist` — 11 commits, all conventional-format, no merge commits:
+
+```
+c0eb1a0 docs: document the rebase auto-merge conflict in pr-response.md
+c8620c8 fix: restore WatchlistEntry model dropped by rebase auto-merge
+746dfa5 docs: add pr-response.md covering review comments 1-5
+bb18c9b feat: add public visibility toggle to add_to_watchlist
+fbce089 fix: add missing Film.watchlist_entries relationship
+cbd16f0 feat: add remove_from_watchlist and DELETE endpoint
+fdaa770 test: add tests for add_to_watchlist
+dd0c442 fix: add deduplication check to add_to_watchlist
+80bb815 fix: rename save_to_watchlist to add_to_watchlist for naming convention
+76f14f7 fix: update film retrieval method to use db.session.get in collection and watchlist services
+6cd9eaa feat: add watchlist model, service, and endpoints
+```
+
+(`76f14f7` was carried over from before this review round; it was already conventional-format and left as-is rather than squashed, since it's its own logical change.)
