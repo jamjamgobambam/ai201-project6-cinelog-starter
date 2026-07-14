@@ -118,3 +118,12 @@ def test_remove_from_watchlist_not_on_list_raises(app, sample_user, sample_film)
 
         with pytest.raises(NotOnWatchlistError):
             remove_from_watchlist(user_id=sample_user, film_id=sample_film)
+
+# ── explicit visibility ──────────────────────────────────────────────────────
+
+def test_add_to_watchlist_respects_explicit_private_flag(app, sample_user, sample_film):
+    """Callers should be able to set visibility explicitly instead of
+    relying on the public=True default."""
+    with app.app_context():
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film, public=False)
+        assert entry.public is False
