@@ -80,5 +80,8 @@ Added `test_add_to_watchlist_defaults_to_public` (confirms the existing default 
 **How I verified**
 Ran the full test suite (`pytest tests/`) and confirmed all 13 tests pass. I also exercised the real REST endpoint through the Flask test client: `POST /watchlist/<user_id>/add` without a `public` field still returns an entry with `public: true`, and passing `"public": false` in the body returns an entry with `public: false`.
 
+## Screenshot
+![alt text](image.png)
+
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
