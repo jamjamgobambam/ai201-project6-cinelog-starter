@@ -58,4 +58,35 @@ I re-added `WatchlistEntry` to `models.py` with `film_id` as `db.String(36)` (UU
 
 ## PR Description
 
+Adds a watchlist feature so users can save films they might want to watch later. Introduces WatchlistEntry model, add_to_watchlist() and get_watchlist() services, and REST endpoint at `POST /watchlist/<user_id>/add`
+
+**Default visibility: public=True**
+New watchlist entries are public to maintain a public community
+
+**Sort order by date added instead of alphabetical**
+Watchlsits are sorted by the date_added() to keep the user's most recent profile instead of an ease of search to create more community.
+
+## Manual Testing
+
+1. Start the app: `python app.py`
+2. Get a film UUID: `curl http://127.0.0.1:5000/films/`
+3. Pick a `user_id` (any UUID string works for now, e.g. one from your DB or a test fixture)
+4. Add to watchlist:
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<uuid-from-step-2>"}'
+
 ## Commit History
+150a916 (HEAD -> feature/watchlist) docs: add pr-response.md with visibility and sort order decisions
+943fc3f fix: sort watchlist by date added newest first
+37f848b test: add test for nonexistent film_id in add_to_watchlist
+222c450 fix: add deduplication check to prevent duplicate watchlist entries
+3701852 fix: rename save_to_watchlist to add_to_watchlist per naming convention
+8156e55 fix: update WatchlistEntry film_id to UUID after main branch refactor
+968331d fix: update film retrieval method to use db.session.get in collection and watchlist services
+6cb836c added watchlist model and endpoint fixed a bug more changes
+bbe206c (upstream/main, origin/main, origin/HEAD, main) Merge pull request #2 from ascherj/chore/add-gitignore
+718a9a8 chore: add .gitignore for generated files
+07ca580 refactor: migrate film IDs from integer to UUID
+014ae54 feat: initial CineLog API with film collection feature
