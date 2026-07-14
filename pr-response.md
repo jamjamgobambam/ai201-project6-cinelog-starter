@@ -1,6 +1,8 @@
 # PR Response Doc
 
 ## AI USAGE
+Used Claude and Cursor to help understand the codebase and pinpoint the exact areas where the changes needed to be made. I made the executive decision for things like sort order and visibility based on what is best for the app, and Claude helped to verify my implementation.
+
 
 ## Comment 1 - rename
 **What I did:**
