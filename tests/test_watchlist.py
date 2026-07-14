@@ -8,7 +8,7 @@ import pytest
 from app import create_app, db
 from models import User, Film, WatchlistEntry
 from services.watchlist_service import (
-    save_to_watchlist,
+    add_to_watchlist,
     get_watchlist,
 )
 from services.collection_service import FilmNotFoundError
@@ -50,12 +50,12 @@ def sample_film(app):
 
 # ── Basic add ───────────────────────────────────────────────────────────────
 
-def test_save_to_watchlist_creates_entry(app, sample_user, sample_film):
+def test_add_to_watchlist_creates_entry(app, sample_user, sample_film):
     """
     Saving a valid film to watchlist should create a WatchlistEntry in the database.
     """
     with app.app_context():
-        entry = save_to_watchlist(user_id=sample_user, film_id=sample_film)
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film)
 
         assert entry is not None
         assert entry.user_id == sample_user
@@ -71,7 +71,7 @@ def test_save_to_watchlist_creates_entry(app, sample_user, sample_film):
 
 # ── Nonexistent film ─────────────────────────────────────────────────────────
 
-def test_save_to_watchlist_nonexistent_film_raises(app, sample_user):
+def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
     """
     Saving a film_id that doesn't exist in the database should raise FilmNotFoundError.
     """
@@ -79,4 +79,4 @@ def test_save_to_watchlist_nonexistent_film_raises(app, sample_user):
         fake_film_id = 9999
 
         with pytest.raises(FilmNotFoundError):
-            save_to_watchlist(user_id=sample_user, film_id=fake_film_id)
+            add_to_watchlist(user_id=sample_user, film_id=fake_film_id)
