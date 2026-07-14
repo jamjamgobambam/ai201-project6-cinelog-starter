@@ -61,3 +61,5 @@ This PR introduces the watchlist feature to CineLog. Users can now save films th
 - **Default & Configurable Visibility**: Defaulted to `public=True` to foster community sharing, but added a `public` toggle parameter to `add_to_watchlist()` so users can explicitly set their watchlist entries to private (`public=False`).
 - **Chronological Sorting**: Watchlists are returned sorted by date added descending (newest first) so users can easily see their most recently saved films.
 - **Watchlist Removal**: Implemented `remove_from_watchlist(user_id, film_id)` following the project's existing deduplication patterns to allow users to cleanly delete saved films from their watchlist.
+
+![alt text](<Screenshot 2026-07-14 at 7.45.02 PM.png>)
