@@ -34,9 +34,13 @@
 
 ## Comment 6 — Rebase
 
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted:**Running `git rebase origin/main` produced an add/add conflict on `.gitignore` — both my branch and main had independently created a `.gitignore` file with an overlapping but not identical set of entries (main's version additionally ignored `.pytest_cache/`).
+**How I resolved it:** merged both versions into a single `.gitignore` containing the union of both lists, removed the conflict markers, staged it with `git add .gitignore`, and ran `git rebase --continue`. Git reported the rebase completed successfully with no further conflicts flagged.
+
+However, a "successful" rebase did not mean the result was correct. After the rebase finished, running the full test suite failed with `ImportError: cannot import name 'WatchlistEntry' from 'models'` — the `WatchlistEntry` class had silently disappeared from `models.py` during the rebase, even though git never reported a conflict on that file. I confirmed this by inspecting the commit at the tip of my branch immediately before the rebase (found via `git reflog`) with `git show <commit>:models.py`, which showed `WatchlistEntry` present in the pre-rebase file — proving the class existed in my committed history and was lost specifically during the rebase's automatic patch application, likely because git's context-based patching applied cleanly but incorrectly given how much the surrounding `Film` class had changed in the UUID refactor.
+
+I re-added the `WatchlistEntry` class to the current `models.py`, updating `film_id` to `db.String(36)` (matching the new UUID-based `Film.id`) instead of the old `db.Integer`, consistent with how `CollectionEntry.film_id` was already migrated. I also updated `test_add_to_watchlist_nonexistent_film_raises`, which had been using an integer fake ID (`999999`); it was still passing after the rebase, but only coincidentally, since a plain integer will never match a UUID string regardless of whether the test's underlying logic is correct. I changed it to use a properly formatted fake UUID (`"00000000-0000-0000-0000-000000000000"`), matching the pattern in `test_collection.py`.
+**How I verified no conflict remains:**Ran `git log --oneline origin/main..HEAD` to confirm a fully linear history with no merge commits. Ran the full test suite (`pytest tests/ -v`) — all 7 tests pass. Manually reviewed `models.py` to confirm `Film.id`, `CollectionEntry.film_id`, and `WatchlistEntry.film_id` are all consistently `db.String(36)`.
 
 ## PR Description
 
