@@ -13,9 +13,13 @@ I used a project-wide search for `save_to_watchlist` across the `services`, `rou
 
 ## Comment 2 — Deduplication
 
-**What I did:**
+**What I did:**  
+I added an `AlreadyInWatchlistError` exception and updated `add_to_watchlist()` to query for an existing `WatchlistEntry` with the same `user_id` and `film_id` before creating a new row. If a matching entry already exists, the service now raises the exception instead of inserting a duplicate. I also updated the watchlist route to return HTTP 409 Conflict for duplicate requests and HTTP 404 when the film does not exist.
 
-**How I verified:**
+I followed the existing pattern in `add_to_collection()` from `services/collection_service.py`, which first validates that the film exists, then checks for an existing user-film entry before creating a new record.
+
+**How I verified:**  
+I compared the watchlist implementation directly with `add_to_collection()` to confirm the validation and deduplication order matched the existing project pattern. I ran `python -m py_compile` on both modified files to verify syntax and then ran `pytest tests/ -v` to confirm the existing test suite still passed. The new logic ensures that the same user and film combination cannot be added to the watchlist twice.
 
 ## Comment 3 — Missing Test
 
