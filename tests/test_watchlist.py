@@ -2,7 +2,7 @@ import pytest
 
 from app import create_app, db
 from models import Film, User, WatchlistEntry
-from services.collection_service import AlreadyInCollectionError
+from services.collection_service import AlreadyInCollectionError, FilmNotFoundError
 from services.watchlist_service import add_to_watchlist
 
 
@@ -48,3 +48,16 @@ def test_add_to_watchlist_duplicate_raises(app, sample_user, sample_film):
             user_id=sample_user, film_id=sample_film
         ).count()
         assert count == 1
+
+
+def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
+    with app.app_context():
+        missing_film_id = 999999
+
+        with pytest.raises(FilmNotFoundError):
+            add_to_watchlist(user_id=sample_user, film_id=missing_film_id)
+
+        count = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=missing_film_id
+        ).count()
+        assert count == 0
