@@ -2,6 +2,12 @@
 
 ## AI Usage
 <!-- Fill in at the end — how you used AI tools during this project -->
+I used Claude Code throughout this project in a few distinct ways:
+
+- **Verification, not just implementation:** For Comment 1 (rename) and Comment 2 (deduplication), I asked Claude to confirm the changes actually worked rather than trust the diff alone — it ran the real REST endpoints (`POST /watchlist/<user_id>/add`) through the Flask test client to check status codes and response bodies directly.
+- **Bug-hunting for false positives:** For Comment 3 (missing test), I asked Claude to prove the new test wasn't passing vacuously. It temporarily removed the `FilmNotFoundError` guard in `add_to_watchlist()`, reran the test to confirm it failed as expected, then restored the guard — giving me actual evidence the test exercises the code path, not just an assumption that it does.
+- **Rebase conflict resolution (Comment 6):** After rebasing `feature/watchlist` onto `main`'s `Film.id` integer-to-UUID refactor, I used Claude to resolve the resulting `models.py` conflict and to search the rest of the watchlist code for any remaining integer-ID assumptions I might have missed.
+- **Drafting and refining Comments 4 and 5:** For both, I wrote my own initial position first, then asked Claude to help me think through counterarguments and tighten the prose. For Comment 4 (default visibility), I asked what a privacy-focused reviewer would push back on; Claude pointed out that "users don't think about privacy" cuts both ways, which sharpened how I framed the tradeoff I was already leaning toward, rather than changing my position. For Comment 5 (sort order), my position (date-added, matching the maintainer's stated preference) was decided before I asked for help; I used Claude only to fix grammar and tighten the explanation of why alphabetical sorting fails to reflect recency, the underlying argument and the decision to implement `WatchlistEntry.date_added.desc()` were mine.
 
 ## Comment 1 — Rename
 **What I did:** 
