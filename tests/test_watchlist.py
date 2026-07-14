@@ -93,3 +93,28 @@ def test_get_watchlist_returns_newest_first(app, sample_user):
         # under the old alphabetical sort, Alien would incorrectly be first.
         assert titles[0] == "Blade Runner"
         assert titles[1] == "Alien"
+
+# ── remove_from_watchlist ────────────────────────────────────────────────────
+
+def test_remove_from_watchlist_deletes_entry(app, sample_user, sample_film):
+    """Removing a watchlisted film should delete the entry from the database."""
+    with app.app_context():
+        from models import WatchlistEntry
+        from services.watchlist_service import remove_from_watchlist
+
+        add_to_watchlist(user_id=sample_user, film_id=sample_film)
+        assert remove_from_watchlist(user_id=sample_user, film_id=sample_film) is True
+
+        remaining = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).count()
+        assert remaining == 0
+
+
+def test_remove_from_watchlist_not_on_list_raises(app, sample_user, sample_film):
+    """Removing a film that isn't on the watchlist should raise NotOnWatchlistError."""
+    with app.app_context():
+        from services.watchlist_service import remove_from_watchlist, NotOnWatchlistError
+
+        with pytest.raises(NotOnWatchlistError):
+            remove_from_watchlist(user_id=sample_user, film_id=sample_film)
