@@ -84,13 +84,15 @@ Watchlsits are sorted by the date_added() to keep the user's most recent profile
 7. Run automated tests: `source .venv/bin/activate && pytest tests/ -v`
 
 ## Commit History
-63159a8 (HEAD -> feature/watchlist) docs: added AI usage section
-42f99ae docs: update pr-response.md with PR description and commit history
-51c9f7f docs: add pr-response.md with visibility and sort order decisions
-2f9df45 fix: sort watchlist by date added newest first
-d41057e test: add test for nonexistent film_id in add_to_watchlist
-d632864 fix: add deduplication check to prevent duplicate watchlist entries
-329ccb8 fix: rename save_to_watchlist to add_to_watchlist per naming convention
-06341bb fix: update WatchlistEntry film_id to UUID after main branch refactor
-d9db6ac fix: update film retrieval method to use db.session.get in collection and watchlist services
-3987537 added watchlist model and endpoint fixed a bug more changes
+17ba026 (HEAD -> feature/watchlist) docs: removed venv line from commit history
+f88c2c1 docs: updated commit history to show from head
+186aa48 docs: added AI usage section
+577a3c7 docs: update pr-response.md with PR description and commit history
+dcd7cab docs: add pr-response.md with visibility and sort order decisions
+399cff7 fix: sort watchlist by date added newest first
+b80e7b3 test: add test for nonexistent film_id in add_to_watchlist
+4e7da5c fix: add deduplication check to prevent duplicate watchlist entries
+c080a59 fix: rename save_to_watchlist to add_to_watchlist per naming convention
+7a4ad70 fix: update WatchlistEntry film_id to UUID after main branch refactor
+cec267c fix: update film retrieval method to use db.session.get in collection and watchlist services
+188e156 feat: added watchlist model and add_to_watchlist endpoint
