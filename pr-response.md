@@ -109,4 +109,6 @@ Adds a watchlist to CineLog. Users can save films they intend to watch, view the
 
 ## Final commit history
 
-See screenshot below (`screenshots/git-log.png`), generated from `git log --oneline` on `feature/watchlist` after my interactive rebase to clean up commit messages.
+Screenshot of `git log --oneline` on `feature/watchlist`, taken after my interactive rebase to clean up commit messages:
+
+![git log screenshot](screenshots/git-log.png)
