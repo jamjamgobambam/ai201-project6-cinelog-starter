@@ -5,9 +5,11 @@
 
 ## Comment 1 — Rename
 
-**What I did:**
+**What I did:**  
+I renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_service.py` so the function follows CineLog's existing `verb_to_noun` naming convention, consistent with functions such as `add_to_collection()`. I also updated the import and function call in `routes/watchlist/watchlist.py`.
 
-**How I verified:**
+**How I verified:**  
+I used a project-wide search for `save_to_watchlist` across the `services`, `routes`, and `tests` directories. Before the change, the search identified the function definition, one route import, and one route call. After the rename, the old name returned no results, while `add_to_watchlist` appeared in all three expected locations. I then ran `pytest tests/ -v` and confirmed the existing test suite still passed.
 
 ## Comment 2 — Deduplication
 
