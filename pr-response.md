@@ -48,5 +48,15 @@ I resolved `.gitignore` by keeping the union of ignored paths (`.pytest_cache/`,
 **How I verified no conflict remains:**
 After `git rebase --continue` completed, `git status` showed a clean working tree with no unmerged paths, and `git rebase --continue` reported "Successfully rebased and updated refs/heads/feature/watchlist." I ran `git log --graph --oneline` to confirm the branch history is linear on top of main's refactor commit, with no new merge commits introduced by the rebase (`git log --merges` shows only the pre-existing `Merge pull request #2` from main, not anything created locally). Finally, I ran the full test suite (`pytest tests/`) and confirmed all 8 tests pass, including the watchlist tests exercising the UUID-typed `film_id`.
 
+## Add remove_from_watchlist
+**Implementation**
+Added `remove_from_watchlist(user_id, film_id)` to `services/watchlist_service.py`, mirroring `remove_from_collection()`'s existing pattern: it looks up the `WatchlistEntry` for the given `(user_id, film_id)`, raises a new `NotInWatchlistError` if none exists, otherwise deletes the entry, commits, and returns `True`. Added the corresponding `DELETE /watchlist/<user_id>/remove` route in `routes/watchlist/watchlist.py`, matching the `DELETE /collection/<user_id>/remove` route: it reads `film_id` from the request body and catches `NotInWatchlistError`, returning a 404.
+
+**Tests added**
+Added `test_remove_from_watchlist_removes_entry` and `test_remove_from_watchlist_not_in_watchlist_raises` to `tests/test_watchlist.py`, following the same fixture and assertion structure as the existing `add_to_watchlist` tests.
+
+**How I verified**
+Ran the full test suite (`pytest tests/`) and confirmed all 10 tests pass. I also exercised the real REST endpoint through the Flask test client: `POST /watchlist/<user_id>/add` followed by `DELETE /watchlist/<user_id>/remove` returns 201 then 200, and calling `DELETE` a second time for the same film returns 404 with `"Film '<id>' is not on this user's watchlist"`, confirming the entry was actually removed rather than silently ignored.
+
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
