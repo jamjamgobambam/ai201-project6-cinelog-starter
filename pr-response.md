@@ -23,8 +23,11 @@ I ran the new tests and confirmed all three passed. To rule out a false positive
 
 ## Comment 4 — Default visibility
 **My position:**
+Keep `public=True` as the default.
 **Reasoning:**
+The watchlist is a social-oriented feature, similar to archive or like. Most users adding a film to their watchlist are not thinking about privacy and just expressing intent to watch something. Defaulting to public lets the feature support sharing without requiring an extra step.
 **Tradeoff acknowledged:**
+This is an opt-out model, so it favors convenience over privacy. Users who do care about privacy have no protection until they notice the setting and manually switch it, and new users may not realize their watchlist is public by default. If privacy complaints become common, we should consider surfacing this default explicitly at signup or when a user first adds a film.
 
 ## Comment 5 — Sort order
 **My position:**
