@@ -117,7 +117,7 @@ def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
     Saving a film_id that doesn't exist in the database should raise FilmNotFoundError.
     """
     with app.app_context():
-        fake_film_id = 9999
+        fake_film_id = "00000000-0000-0000-0000-000000000000"
 
         with pytest.raises(FilmNotFoundError):
             add_to_watchlist(user_id=sample_user, film_id=fake_film_id)
@@ -179,6 +179,6 @@ def test_remove_from_watchlist_not_found_raises(app, sample_user):
     Removing a film that isn't on the watchlist should raise NotOnWatchlistError.
     """
     with app.app_context():
-        fake_film_id = 9999
+        fake_film_id = "00000000-0000-0000-0000-000000000000"
         with pytest.raises(NotOnWatchlistError):
             remove_from_watchlist(user_id=sample_user, film_id=fake_film_id)
