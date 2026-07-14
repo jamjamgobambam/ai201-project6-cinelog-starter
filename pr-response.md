@@ -92,4 +92,13 @@ Add a second film and confirm it appears **first** in the response (most recentl
    pytest tests/ -v
 ```
 
+## AI Usage
+
+I used AI (Claude) throughout this project in several ways:
+
+- **Orientation:** Before touching any code, I had the AI walk me through `collection_service.py` and `test_collection.py` to understand the existing naming conventions, deduplication pattern, and test fixture structure before applying the same patterns to the watchlist code.
+
+- **Guidance on code changes (Comments 1, 2, 3, 6):** For the rename, deduplication check, and missing test, I asked the AI to explain the pattern from the collection service and show me how to apply the equivalent to the watchlist service, rather than asking it to write the watchlist logic from scratch. I wrote and ran the actual code and tests myself.
+
+- **Debugging the rebase:** During Comment 6, `git rebase origin/main` reported success but silently dropped the `WatchlistEntry` model with no conflict flagged. I used AI to help
 <!-- Written at the end -->
