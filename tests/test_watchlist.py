@@ -39,7 +39,8 @@ def sample_film(app):
 
 def test_add_to_watchlist_duplicate_raises(app, sample_user, sample_film):
     with app.app_context():
-        add_to_watchlist(user_id=sample_user, film_id=sample_film)
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film)
+        assert entry.public is False
 
         with pytest.raises(AlreadyInCollectionError):
             add_to_watchlist(user_id=sample_user, film_id=sample_film)
