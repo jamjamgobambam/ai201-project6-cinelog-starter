@@ -130,4 +130,5 @@ pytest tests/ -v
 
 ---
 
-*Screenshot of `git log --oneline` showing final commit history to be added after interactive rebase in Milestone 4.*
+
+![git log screenshot](image.png)
