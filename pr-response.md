@@ -16,8 +16,10 @@ Added deduplication logic to `add_to_watchlist()` in `services/watchlist_service
 I ran the existing test suite (`pytest tests/`) to confirm nothing else broke. I also exercised the real REST endpoint through the Flask test client: the first `POST /watchlist/<user_id>/add` for a given film returns 201, and a second POST for the same film returns 409 with an "already in this user's watchlist" error, confirming no duplicate entry is created.
 
 ## Comment 3 — Missing test
-**What I did:**
+**What I did:** 
+Created `tests/test_watchlist.py`, mirroring the fixture and test structure already used in `test_collection.py`. Added `test_add_to_watchlist_creates_entry`, `test_add_to_watchlist_duplicate_raises`, and `test_add_to_watchlist_nonexistent_film_raises`, matching `test_add_to_collection_creates_entry`, `test_add_to_collection_duplicate_raises`, and `test_add_to_collection_nonexistent_film_raises` in `test_collection.py`.
 **How I verified:**
+I ran the new tests and confirmed all three passed. To rule out a false positive on `test_add_to_watchlist_nonexistent_film_raises`, I temporarily removed the `FilmNotFoundError` guard in `add_to_watchlist()` and reran that test, confirming it failed as expected (`DID NOT RAISE FilmNotFoundError`), then restored the guard and confirmed the full suite passed again.
 
 ## Comment 4 — Default visibility
 **My position:**
