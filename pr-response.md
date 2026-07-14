@@ -1,8 +1,9 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
-- **Comments 4 & 5 (devil's-advocate pass):** After drafting my positions on default visibility and sort order, I asked what counterargument a careful reviewer would raise against each. For Comment 4, the pushback was that citing "collections have no privacy flag either" as justification is circular — precedent isn't itself a reason. I revised the writeup to instead ground the default in the README's own stated purpose ("community film tracking app") and to be explicit that the lack of a removal/visibility-toggle endpoint in this PR's scope is what makes the default effectively permanent, rather than just gesturing at consistency with collections. For Comment 5, the pushback was that alphabetical's scannability benefit only kicks in once a watchlist is long, while recency's "see what I just added" benefit applies on every single add regardless of list size — I added that concession explicitly instead of only arguing my side.
+- **Codebase orientation (Milestone 1):** Before looking at any review comments, I read `models.py`, `services/collection_service.py`, and `tests/test_collection.py` directly and used them to identify the actual patterns (verb_to_noun naming, dedup-before-insert, fixture-based tests) rather than asking AI to summarize them — reading the code first made it obvious what each of the six review comments was pointing at (e.g. `save_to_watchlist` immediately reads as a naming-convention violation once you've seen `add_to_collection`).
+- **Comments 4 & 5 (devil's-advocate stress-test):** After drafting my positions on default visibility and sort order, I asked what counterargument a careful reviewer would raise against each, per the milestone's instructions. For Comment 4, the pushback was that citing "collections have no privacy flag either" as justification is circular — precedent isn't itself a reason. I revised the writeup to instead ground the default in the README's own stated purpose ("community film tracking app") and to be explicit that the lack of a removal/visibility-toggle endpoint in this PR's scope is what makes the default effectively permanent, rather than just gesturing at consistency with collections. For Comment 5, the pushback was that alphabetical's scannability benefit only kicks in once a watchlist is long, while recency's "see what I just added" benefit applies on every single add regardless of list size — I added that concession explicitly instead of only arguing my side. In both cases the position and the CineLog-specific reasoning are mine; AI's role was limited to poking holes in a draft I'd already written.
+- **Commit history self-check (Milestone 4):** Before finalizing the rewritten history, I reviewed `git log --oneline origin/main..HEAD` myself against the Conventional Commits spec rather than taking the rewrite at face value: confirmed each of the 7 commits uses a `feat:`/`fix:`/`test:`/`docs:` prefix, imperative mood, and represents one coherent change. I flagged one judgment call rather than treating AI's pass as final: several `fix:`/`test:` commits also touch `pr-response.md` in the same commit — I decided this is the write-up for that same change (not a second, unrelated change) and left it bundled, rather than splitting docs into a separate commit for every code change.
 
 ## Comment 1 — Rename
 
@@ -33,5 +34,59 @@
 **How I resolved it:** After the rebase finished, I confirmed the app was actually broken (`from app import create_app; create_app()` raised `ImportError: cannot import name 'WatchlistEntry' from 'models'`). I re-added the `WatchlistEntry` class to `models.py`, using `db.String(36)` for both `id` and `film_id` to match the new UUID `Film.id`, matching the same UUID pattern already used for `CollectionEntry`. I also updated the stale integer-ID references left over in `services/watchlist_service.py`'s docstring (`film_id (int)` → `film_id (str): UUID of the film.`) and in the route docstring in `routes/watchlist/watchlist.py` (`Body: { "film_id": <int> }` → `{ "film_id": "<uuid>" }`), since those were describing the pre-refactor contract.
 **How I verified no conflict remains:** Ran `from app import create_app; create_app()` again — it now succeeds. Ran `pytest tests/ -v` — all 5 tests pass. Ran `grep -rn "Integer.*film_id\|film_id.*Integer\|<int>"` across the project (excluding `.venv`) and got zero matches, confirming no lingering integer-ID references. Confirmed with `git log --merges origin/main..HEAD` (empty output) that the branch has no merge commits, and `git log --oneline origin/main..HEAD` shows a clean linear sequence of commits rebased on top of the current `main`.
 
+## Final Commit History
+
+`git log --oneline origin/main..HEAD`:
+
+```
+a27d7eb docs: add PR description and finalize AI usage notes
+2caf58f fix: restore WatchlistEntry model with UUID film_id after main refactor
+457c313 docs: document default visibility and sort order design decisions
+09b48d5 test: add test for nonexistent film_id in add_to_watchlist
+92aebe6 fix: add deduplication check to prevent duplicate watchlist entries
+039d874 fix: rename save_to_watchlist to add_to_watchlist per naming convention
+7095e67 fix: use db.session.get for film retrieval in collection and watchlist services
+58a4393 feat: add watchlist model and add_to_watchlist endpoint
+```
+
+8 commits, all conventional-format, no merge commits (`git log --merges origin/main..HEAD` is empty), rebased cleanly on the current `main`.
+
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### What this PR does
+
+Adds a watchlist feature to CineLog: users can save films they want to watch later (as distinct from `CollectionEntry`, which tracks films they've already watched) and view their watchlist. New endpoints:
+
+- `POST /watchlist/<user_id>/add` — add a film to a user's watchlist. Body: `{ "film_id": "<uuid>" }`. Returns 404 if the film doesn't exist, 409 if it's already on the watchlist, 201 on success.
+- `GET /watchlist/<user_id>` — return a user's watchlist, sorted alphabetically by film title.
+
+### Design decisions
+
+- **Default visibility (`public=True`):** New watchlist entries default to public. CineLog is a community app by design (per its own README), and `CollectionEntry` has no privacy flag at all — public-by-default keeps the watchlist consistent with the app's existing discovery-oriented philosophy rather than introducing an inconsistent privacy exception. The tradeoff: a watchlist reveals unfinished intent/taste, which is more exposing than a logged rating, and there's currently no endpoint to change an entry's visibility or remove it, so this default is effectively permanent for now — a visibility toggle and a `remove_from_watchlist()` endpoint are natural near-term follow-ups. Full reasoning in Comment 4 above.
+- **Sort order (alphabetical by title, not date-added):** Watchlists and collections answer different questions — a collection is a "what did I just do" history where recency is the right frame, while a watchlist is a reference list you return to before deciding what to watch, where a stable, scannable order matters more as the list grows. I kept alphabetical rather than switching to date-added; full reasoning and engagement with the reviewer's counterpoint in Comment 5 above.
+
+### How to manually test
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+
+With the app running (`http://localhost:5000`):
+
+1. Create a user and a film via the existing `/films/` and DB seed data (or use `db.session` directly in a shell), and note their UUIDs.
+2. Add a film to the watchlist:
+   ```
+   POST /watchlist/<user_id>/add
+   Body: { "film_id": "<film_uuid>" }
+   ```
+   Expect `201` with the new entry.
+3. Try adding the same film again — expect `409` with an `AlreadyInWatchlistError` message, and confirm no duplicate row was created.
+4. Try adding a film_id that doesn't exist — expect `404`.
+5. View the watchlist:
+   ```
+   GET /watchlist/<user_id>
+   ```
+   Expect the added film(s) back, sorted alphabetically by title.
+
+Automated coverage: `pytest tests/ -v` (includes `tests/test_watchlist.py::test_add_to_watchlist_nonexistent_film_raises`).
