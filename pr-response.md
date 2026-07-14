@@ -58,5 +58,17 @@ Added `test_remove_from_watchlist_removes_entry` and `test_remove_from_watchlist
 **How I verified**
 Ran the full test suite (`pytest tests/`) and confirmed all 10 tests pass. I also exercised the real REST endpoint through the Flask test client: `POST /watchlist/<user_id>/add` followed by `DELETE /watchlist/<user_id>/remove` returns 201 then 200, and calling `DELETE` a second time for the same film returns 404 with `"Film '<id>' is not on this user's watchlist"`, confirming the entry was actually removed rather than silently ignored.
 
+## Add Second Test
+
+
+## Additional test — beyond Comment 3
+**Edge case chosen:** I already added another 2 different edge cases in comment 3. For here, `get_watchlist()` called with a `user_id` that doesn't exist in the database.
+
+**Why:** All the tests added for Comment 3 exercise `add_to_watchlist()`, which explicitly validates its input and raises `FilmNotFoundError` for a bad `film_id`. `get_watchlist()` has no equivalent validation — it never checks that `user_id` corresponds to a real `User`, it just filters `WatchlistEntry` by `user_id`. I wanted a test that would catch a regression if someone later "improved" `get_watchlist()` by adding a `User` existence check that raises an error instead of returning an empty list — that would be a breaking behavior change for any caller (e.g. a new user with an empty watchlist) that currently expects `[]`.
+
+Added `test_get_watchlist_nonexistent_user_returns_empty` in `tests/test_watchlist.py`, asserting that `get_watchlist()` returns `[]` for a nonexistent `user_id` rather than raising.
+
+**How I verified:** Ran the full test suite (`pytest tests/`) and confirmed all 11 tests pass, including this one.
+
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->

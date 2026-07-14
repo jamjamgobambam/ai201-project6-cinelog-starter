@@ -155,3 +155,18 @@ def test_get_watchlist_returns_newest_first(app, sample_user):
         # Blade Runner was added later, so it should come first
         assert titles[0] == "Blade Runner"
         assert titles[1] == "Alien"
+
+
+# ── Nonexistent user ─────────────────────────────────────────────────────────
+
+def test_get_watchlist_nonexistent_user_returns_empty(app):
+    """
+    get_watchlist() should return an empty list for a user_id that doesn't
+    exist, rather than raising an error.
+    """
+    with app.app_context():
+        fake_user_id = "00000000-0000-0000-0000-000000000000"
+
+        watchlist = get_watchlist(fake_user_id)
+
+        assert watchlist == []
