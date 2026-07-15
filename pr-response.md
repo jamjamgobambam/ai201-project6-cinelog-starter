@@ -33,9 +33,11 @@
 **Engagement with reviewer's point:** The reviewer's reasoning — "most users want to see what they added recently" — is correct, and `get_collection()`'s existing sort order proves it's the project's established UX pattern, not just a preference. The alphabetical order in my original implementation wasn't a deliberate design choice; it was a side effect of already having `.join(Film)` in the query and reaching for `Film.title` out of convenience. I have no meaningful argument to defend it. I've updated the implementation to `order_by(WatchlistEntry.date_added.desc())` to match the collection's pattern.
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted:** Two things. First, a minor conflict in `.gitignore` — `origin/main` already had a `.gitignore` (merged via a separate PR) that included `.pytest_cache/`, which ours lacked. Second, and more significantly, `models.py` diverged: `origin/main`'s UUID migration changed `Film.id` from `db.Column(db.Integer, ...)` to `db.Column(db.String(36), ...)` and likewise for `CollectionEntry.film_id`. The original `ec90edb` commit on `feature/watchlist` had added `WatchlistEntry` with `film_id = db.Column(db.Integer, ...)` based on the pre-refactor schema. During the rebase, git applied the service and routes cleanly but silently resolved `models.py` by using `origin/main`'s version, which excluded `WatchlistEntry` entirely.
+
+**How I resolved it:** For `.gitignore`: merged both sides — kept `origin/main`'s entries and added `.pytest_cache/` that our commit had. For `models.py`: manually added the `WatchlistEntry` class back with the corrected UUID schema — `film_id = db.Column(db.String(36), db.ForeignKey("film.id"), nullable=False)` — matching every other UUID FK in the file. Also added `watchlist_entries` relationships to `User` and `Film`, and added a `UniqueConstraint("user_id", "film_id", name="unique_user_film_watchlist")` at the DB level, following the same pattern as `CollectionEntry`.
+
+**How I verified no conflict remains:** Ran `git log --oneline --merges` — zero merge commits in `feature/watchlist`. Ran `pytest tests/ -v` — all 5 tests pass, including the watchlist test that imports `WatchlistEntry` directly from `models`, confirming the model is present and the schema is correct.
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
