@@ -20,13 +20,15 @@ class NotInWatchlistError(Exception):
     pass
 
 
-def add_to_watchlist(user_id, film_id):
+def add_to_watchlist(user_id, film_id, public=True):
     """
     Add a film to a user's watchlist.
 
     Args:
         user_id (str): UUID of the user.
         film_id (str): UUID of the film.
+        public (bool, optional): Whether the entry is visible to other users.
+            Defaults to True — see pr-response.md, Comment 4, for the reasoning.
 
     Returns:
         WatchlistEntry: The newly created entry.
@@ -47,7 +49,7 @@ def add_to_watchlist(user_id, film_id):
             f"Film '{film_id}' is already on this user's watchlist"
         )
 
-    entry = WatchlistEntry(user_id=user_id, film_id=film_id)
+    entry = WatchlistEntry(user_id=user_id, film_id=film_id, public=public)
     db.session.add(entry)
     db.session.commit()
     return entry
@@ -82,7 +84,10 @@ def remove_from_watchlist(user_id, film_id):
 
 def get_watchlist(user_id):
     """
-    Return all films on a user's watchlist.
+    Return all films on a user's watchlist, sorted alphabetically by title.
+
+    Sort order is intentionally alphabetical rather than newest-first — see
+    pr-response.md, Comment 5, for the reasoning.
 
     Args:
         user_id (str): UUID of the user.
