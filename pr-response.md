@@ -18,13 +18,13 @@
 **How I verified:** Running the individual tests to confirm they work properly and then running the whole testing suite afterwards. 
 
 ## Comment 4 — Default visibility
-**My position:**
-**Reasoning:**
-**Tradeoff acknowledged:**
+**My position:** The default should be public = False.
+**Reasoning:** Privacy is an important concern for users. The primary function of the app here isn't to be like a social media service but to act as an application to track a user's personal movie progress and interest. Defaulting to public = true allows this information to potentially serve as OSINT on our users, giving users the option to enable publicity on their profiles is enough. 
+**Tradeoff acknowledged:** We are losing whatever potential "social discovery" or "social interaction" may be gained through having public profiles set as the default. 
 
 ## Comment 5 — Sort order
-**My position:**
-**Reasoning:**
+**My position:** I agree that the suggestion for date added makes more sense. 
+**Reasoning:** This is also the current implementation for collections. Users want to see what they added to their watchlist recently. 
 **Engagement with reviewer's point:**
 
 ## Comment 6 — Rebase
