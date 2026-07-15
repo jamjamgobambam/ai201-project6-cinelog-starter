@@ -1,7 +1,8 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+
+I used AI throughout this project in two main ways. First, as a learning resource — to understand parts of the codebase I wasn't familiar with, like how the Flask app factory pattern ties `app.py`, `models.py`, and the blueprints together, and how the existing collection feature's patterns (error handling, test structure, service layer) were meant to be mirrored for the watchlist feature. Second, I used it to improve my answers after writing them myself: for the design decision comments (visibility default and sort order), I wrote my own position first, then asked AI to challenge it and point out tradeoffs I hadn't considered, and revised my reasoning based on that before finalizing what's in this doc. The positions themselves are mine — AI helped me stress-test and sharpen the reasoning, not decide the answer.
 
 ## Comment 1 — Rename
 **What I did: Renamed save_to_watchlist() to add_to_watchlist() in services/watchlist_service.py; updated the import in routes/watchlist/watchlist.py**
@@ -30,5 +31,16 @@
 **How I resolved it: Kept both `.gitignore` entries. Added `WatchlistEntry` back to `models.py`, rebuilt to match the new UUID style the other models now use (`user_id`/`film_id` as UUID strings instead of numbers). Also fixed a leftover comment in `watchlist_service.py` that still described `film_id` as an integer — it's a UUID string now, same as the rest of the app.**
 **How I verified no conflict remains: `git status` shows a clean working tree. `pytest tests/ -v` — all 5 tests pass. Booted the app directly and confirmed all routes, including both watchlist endpoints, load without errors.**
 
+## Commit History
+
+`git log --oneline origin/main..HEAD` — 7 commits, conventional format, no merge commits:
+
+![git log output](./Screenshot%202026-07-14%20at%2010.22.37%E2%80%AFPM.png)
+
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### Add watchlist feature
+
+This PR adds a watchlist so users can save films they want to watch later, separate from their collection of already-watched films. It adds an endpoint to view a user's watchlist and one to add a film to it.
+
+Two design decisions: entries are private by default, since a watchlist feels personal and sharing should be something a user opts into rather than a default they'd need to turn off. And the list is sorted by most-recently-added rather than alphabetically, matching how the collection feature already sorts and better fitting a list people keep adding to over time.
