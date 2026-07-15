@@ -3,7 +3,7 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end -->
+Utilized Co-pilot to help write functions within test_watchlist, watchlist_service, and models.py. Utilized Gemini to help format git commit messages and formality / format, and investigate errors (Debugging)
 
 ## Comment 1 — Rename
 **What I did:** Renamed save_to_watchlist() to add_to_watchlist() and updated all occurances.
@@ -25,12 +25,29 @@
 ## Comment 5 — Sort order
 **My position:** I agree that the suggestion for date added makes more sense. 
 **Reasoning:** This is also the current implementation for collections. Users want to see what they added to their watchlist recently. 
-**Engagement with reviewer's point:**
+**Engagement with reviewer's point:** its correct that for a dynamic watchlist, current alphabetical sorting forces the user to scan the whole list to find recent additions. i implemented chronological sorting descending to prioritize newer items. 
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted:** One function in the watchlist service was outdated using integer instead of UUID.
+**How I resolved it:** It basically auto resolved, the changes weren't impacting mine so I just updated my code to match the new changes. 
+**How I verified no conflict remains:** Ran test afterwards and confirmed everything ran smoothly. 
 
 ## PR Description
-<!-- Written at the end -->
+Feature Overview
+This PR implements the watchlist feature, allowing users to save films for later viewing. It includes full CRUD functionality for watchlist entries, including deduplication logic and chronological sorting.
+
+Design Decisions
+
+    Sorting: Watchlist entries are sorted by date_added in descending order to ensure the most recently added films appear at the top.
+
+    Deduplication: A constraint is enforced to prevent users from adding the same film to their watchlist multiple times, ensuring data integrity.
+
+    Visibility: Watchlist entries default to public status, aligning with the project's social features.
+
+Testing Steps
+
+    Run the test suite: pytest tests/ -v.
+
+    Verify that test_get_watchlist_returns_newest_first confirms chronological ordering.
+
+    Confirm that attempting to add a duplicate entry to the watchlist raises the appropriate exception or is handled gracefully.

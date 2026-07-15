@@ -71,8 +71,7 @@ class CollectionEntry(db.Model):
             "date_added": self.date_added.isoformat(),
             "rating": self.rating,
         }
-<<<<<<< HEAD
-=======
+
 
 
 class WatchlistEntry(db.Model):
@@ -93,4 +92,4 @@ class WatchlistEntry(db.Model):
             "date_added": self.date_added.isoformat(),
             "public": self.public,
         }
->>>>>>> e7557a6 (fix: define relationship between WatchlistEntry and film in models)
+
