@@ -192,7 +192,7 @@ git log --oneline
 
 here after completing the interactive rebase.
 
-![Final conventional commit history](path-to-git-log-screenshot.png)
+![Final conventional commit history](images/git.png)
 
 ## PR Description
 
