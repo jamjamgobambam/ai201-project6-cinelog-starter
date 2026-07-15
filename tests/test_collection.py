@@ -16,6 +16,7 @@ from services.collection_service import (
     FilmNotFoundError,
     AlreadyInCollectionError,
     NotInCollectionError,
+    FilmNotFoundError
 )
 
 
