@@ -5,14 +5,12 @@ Tests for the watchlist service and its endpoint, added to verify the
 save_to_watchlist() -> add_to_watchlist() rename (PR Comment 1) didn't
 break anything.
 
-Note: get_watchlist() has a known pre-existing bug (WatchlistEntry has no
-`film` relationship) unrelated to the rename — not covered here.
 """
 
 import pytest
 from app import create_app, db
 from models import User, Film, WatchlistEntry
-from services.watchlist_service import add_to_watchlist
+from services.watchlist_service import add_to_watchlist, AlreadyInWatchlistError
 from services.collection_service import FilmNotFoundError
 
 
@@ -68,6 +66,24 @@ def test_add_to_watchlist_creates_entry(app, sample_user, sample_film):
             user_id=sample_user, film_id=sample_film
         ).first()
         assert in_db is not None
+
+
+def test_add_to_watchlist_duplicate_raises(app, sample_user, sample_film):
+    """
+    Adding the same film twice should raise AlreadyInWatchlistError,
+    not silently create a duplicate entry.
+    """
+    with app.app_context():
+        add_to_watchlist(user_id=sample_user, film_id=sample_film)
+
+        with pytest.raises(AlreadyInWatchlistError):
+            add_to_watchlist(user_id=sample_user, film_id=sample_film)
+
+        # Confirm only one entry exists
+        count = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).count()
+        assert count == 1
 
 
 def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
