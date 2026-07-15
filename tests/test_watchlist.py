@@ -14,10 +14,12 @@ from services.watchlist_service import add_to_watchlist
 
 @pytest.fixture
 def app():
-    app = create_app(config={
-        "TESTING": True,
-        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-    })
+    app = create_app(
+        config={
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+        }
+    )
 
     with app.app_context():
         db.create_all()
@@ -40,7 +42,7 @@ def sample_user(app):
 
 def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
     with app.app_context():
-        fake_film_id = 999999
+        fake_film_id = "00000000-0000-0000-0000-000000000000"
 
         with pytest.raises(FilmNotFoundError):
             add_to_watchlist(
