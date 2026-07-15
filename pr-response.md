@@ -51,3 +51,17 @@ Testing Steps
     Verify that test_get_watchlist_returns_newest_first confirms chronological ordering.
 
     Confirm that attempting to add a duplicate entry to the watchlist raises the appropriate exception or is handled gracefully.
+
+cdc3491 (HEAD -> feature/watchlist, origin/feature/watchlist) fix: removed leftovers from rebase causing error  within models.py | docs: finalize pr-response.md
+59c3ccb feat: implement date-added sorting for watchlist entries
+3e97725 docs: add design decisions for watchlist visibility and sort order
+954a9de test: added tests for add_to_watchlist (nonexistent film and duplicate entry)
+af35902 fix: add deduplication check to prevent duplicate watchlist entries
+3048b91 fix: rename save_to_watchlist to add_to_watchlist
+2e66e79 chore: add gitignore and pr_response.md
+1eba956 fix: update film retrieval method to use db.session.get in collection and watchlist services
+b19dd17 added watchlist model and endpoint fixed a bug more changes
+bbe206c (origin/main, origin/HEAD, main) Merge pull request #2 from ascherj/chore/add-gitignore
+718a9a8 chore: add .gitignore for generated files
+07ca580 refactor: migrate film IDs from integer to UUID
+014ae54 feat: initial CineLog API with film collection feature
