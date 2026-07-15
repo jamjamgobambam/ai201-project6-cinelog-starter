@@ -1,7 +1,8 @@
 """
-services/watchlist_service.py — CineLog (feature/watchlist branch)
+services/watchlist_service.py — CineLog
 
 Business logic for the watchlist feature.
+All functions follow the project's verb_to_noun naming convention.
 """
 
 from app import db
@@ -9,13 +10,13 @@ from models import Film, WatchlistEntry
 from services.collection_service import FilmNotFoundError
 
 
-def save_to_watchlist(user_id, film_id):
+def add_to_watchlist(user_id, film_id):
     """
-    Save a film to a user's watchlist.
+    Add a film to a user's watchlist.
 
     Args:
         user_id (str): UUID of the user.
-        film_id (int): ID of the film. (Note: integer — pre-refactor)
+        film_id (str): UUID of the film.
 
     Returns:
         WatchlistEntry: The newly created entry.
