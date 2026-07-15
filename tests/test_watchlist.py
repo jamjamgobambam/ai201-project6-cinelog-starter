@@ -134,3 +134,28 @@ def test_get_watchlist_returns_newest_first(app, sample_user):
         # Blade Runner was added later, so it should come first
         assert titles[0] == "Blade Runner"
         assert titles[1] == "Alien"
+
+
+# ── Per-user isolation (edge case not requested in review) ──────────────────
+
+def test_get_watchlist_excludes_other_users_entries(app, sample_film):
+    """
+    get_watchlist() should only return entries belonging to the requested
+    user — one user's watchlist additions should never leak into another
+    user's results. This wasn't asked for in review, but it's the kind of
+    bug that's easy to introduce silently (e.g. forgetting a filter_by)
+    and would be a real privacy problem for a "public" watchlist feature.
+    """
+    with app.app_context():
+        user_a = User(username="alice", email="alice@example.com")
+        user_b = User(username="bob", email="bob@example.com")
+        db.session.add_all([user_a, user_b])
+        db.session.commit()
+
+        add_to_watchlist(user_id=user_a.id, film_id=sample_film)
+
+        alice_watchlist = get_watchlist(user_a.id)
+        bob_watchlist = get_watchlist(user_b.id)
+
+        assert len(alice_watchlist) == 1
+        assert len(bob_watchlist) == 0
