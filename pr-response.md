@@ -38,3 +38,15 @@ For Comment 5 (sort order), since I agreed with the maintainer's date-added pref
 ![git log --oneline Screenshot](Screenshot-git-log--oneline.png)
 
 ## PR Description
+## Feature Overview
+This PR introduces the Watchlist feature, allowing users to save films they intend to watch later. It includes the new `WatchlistEntry` database model, core service logic in `services/watchlist_service.py`, and the corresponding REST API endpoints. 
+
+## Design Decisions
+* **Visibility (Comment 4):** Watchlists default to `public=False` to prioritize user privacy and trust, though the endpoint accepts a `public` parameter to explicitly override this.
+* **Sort Order (Comment 5):** The `get_watchlist` function returns films sorted by `date_added` descending (newest first) rather than alphabetically, optimizing for the common user journey of finding recently queued films.
+
+## Manual Testing Steps
+1. Start the local server by running `python app.py`.
+2. Use an API client (like cURL or Postman) to make a POST request to `/watchlist/<user_id>/add` with a valid JSON payload containing a `film_id` (UUID).
+3. Make a GET request to `/watchlist/<user_id>` to verify the film was successfully added and the data is returned in the correct descending date order.
+4. Verify backend stability by running the complete automated test suite: `pytest tests/test_watchlist.py -v`.
