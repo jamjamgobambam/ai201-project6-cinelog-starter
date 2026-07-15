@@ -19,14 +19,18 @@
 **How I verified:** Ran `pytest tests/test_watchlist.py -v` — 1 passed. Then ran `pytest tests/ -v` — all 5 passed.
 
 ## Comment 4 — Default visibility
-**My position:**
-**Reasoning:**
-**Tradeoff acknowledged:**
+**My position:** Keep `public=True` as the default for new `WatchlistEntry` records.
+
+**Reasoning:** CineLog is described as a *community* film tracking app. A watchlist expresses low-sensitivity intent — "I want to watch this film" — not a private opinion like a rating or viewing history. The primary social value of a watchlist is exactly that friends and followers can discover what you plan to watch and make recommendations. Making public the default removes friction for that common case: users get the social feature immediately without having to actively configure it. This aligns with platforms like Letterboxd and Goodreads, where public lists are the norm and privacy is an explicit opt-out.
+
+**Tradeoff acknowledged:** A `public=False` default would protect users who don't notice visibility settings, preventing accidental exposure of their watch intent. Some users may expect a new list to be private until they deliberately share it, and defaulting to public could feel like a surprise. The right mitigation is surfacing the visibility state clearly in the UI (e.g., a visible lock/globe icon), not changing the default — but that's a presentation concern outside this PR's scope. If CineLog's user research ever showed that most new users immediately make their lists private, I'd revisit this default.
 
 ## Comment 5 — Sort order
-**My position:**
-**Reasoning:**
-**Engagement with reviewer's point:**
+**My position:** Change watchlist sort order from alphabetical (`Film.title.asc()`) to date-added descending (`WatchlistEntry.date_added.desc()`), agreeing with the reviewer.
+
+**Reasoning:** Two reasons push me firmly to `date_added desc`. First, **consistency**: `get_collection()` already sorts by `CollectionEntry.date_added.desc()`. Having the watchlist sort alphabetically while the collection sorts chronologically creates an inconsistent UX — same app, same user, two list features with different mental models. Second, **user intent**: a watchlist is a dynamic queue, not a static catalog. Users add films when inspiration strikes and are most likely to act on their most recent additions. Chronological order matches the natural rhythm of how a watchlist is used: scan the top for what you decided to watch most recently.
+
+**Engagement with reviewer's point:** The reviewer's reasoning — "most users want to see what they added recently" — is correct, and `get_collection()`'s existing sort order proves it's the project's established UX pattern, not just a preference. The alphabetical order in my original implementation wasn't a deliberate design choice; it was a side effect of already having `.join(Film)` in the query and reaching for `Film.title` out of convenience. I have no meaningful argument to defend it. I've updated the implementation to `order_by(WatchlistEntry.date_added.desc())` to match the collection's pattern.
 
 ## Comment 6 — Rebase
 **What conflicted:**
