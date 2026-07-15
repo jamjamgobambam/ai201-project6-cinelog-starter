@@ -26,9 +26,9 @@
 **Engagement with reviewer's point: The maintainer didn't give a reason, but the most likely one is exactly that consistency point — there's no obvious reason for `collection` and `watchlist` to sort differently, and picking alphabetical for one and date for the other looks like an accident of two people building each feature separately rather than a deliberate choice. Alphabetical isn't wrong on its own (it's easier to scan for a specific title), but with no stated reason to diverge, matching the existing pattern is the safer default. Changed `services/watchlist_service.py` to `order_by(WatchlistEntry.date_added.desc())`.**
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted: Two things. First, `.gitignore` — both branches added the file separately, so git couldn't tell which to keep. Second, and bigger: while my branch was doing watchlist work, `main` did its own refactor changing film IDs from plain numbers to UUIDs, and in the process `WatchlistEntry` got removed from `models.py` entirely (the watchlist feature didn't exist on `main` yet, so it probably looked unused). Git didn't flag this as a normal conflict since it wasn't the same lines being edited — it only showed up as an `ImportError: cannot import name 'WatchlistEntry'` when I ran the tests after the rebase.**
+**How I resolved it: Kept both `.gitignore` entries. Added `WatchlistEntry` back to `models.py`, rebuilt to match the new UUID style the other models now use (`user_id`/`film_id` as UUID strings instead of numbers). Also fixed a leftover comment in `watchlist_service.py` that still described `film_id` as an integer — it's a UUID string now, same as the rest of the app.**
+**How I verified no conflict remains: `git status` shows a clean working tree. `pytest tests/ -v` — all 5 tests pass. Booted the app directly and confirmed all routes, including both watchlist endpoints, load without errors.**
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
