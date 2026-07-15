@@ -11,6 +11,7 @@ from models import User, Film, WatchlistEntry
 from services.watchlist_service import (
     add_to_watchlist,
     remove_from_watchlist,
+    get_watchlist,
     AlreadyInWatchlistError,
     NotInWatchlistError,
 )
@@ -130,3 +131,47 @@ def test_remove_from_watchlist_not_present_raises(app, sample_user, sample_film)
     with app.app_context():
         with pytest.raises(NotInWatchlistError):
             remove_from_watchlist(user_id=sample_user, film_id=sample_film)
+
+
+# ── Visibility toggle ─────────────────────────────────────────────────────────
+
+def test_add_to_watchlist_respects_public_false(app, sample_user, sample_film):
+    """
+    Passing public=False should override the default and persist as private.
+
+    This is the edge case I chose for my second test: the deduplication and
+    nonexistent-film tests were already requested by the reviewer, but nothing
+    covered the new `public` parameter added for the Comment 4 visibility
+    toggle — an easy place for a default-argument bug to hide.
+    """
+    with app.app_context():
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film, public=False)
+
+        assert entry.public is False
+
+        in_db = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).first()
+        assert in_db.public is False
+
+
+# ── get_watchlist sort order ──────────────────────────────────────────────────
+
+def test_get_watchlist_returns_alphabetical_order(app, sample_user):
+    """
+    get_watchlist() should return films sorted alphabetically by title,
+    per the design decision in pr-response.md (Comment 5).
+    """
+    with app.app_context():
+        film_b = Film(title="Blade Runner", year=1982, genre="Sci-Fi")
+        film_a = Film(title="Alien", year=1979, genre="Horror")
+        db.session.add_all([film_b, film_a])
+        db.session.commit()
+
+        add_to_watchlist(user_id=sample_user, film_id=film_b.id)
+        add_to_watchlist(user_id=sample_user, film_id=film_a.id)
+
+        watchlist = get_watchlist(sample_user)
+        titles = [f["title"] for f in watchlist]
+
+        assert titles == ["Alien", "Blade Runner"]
