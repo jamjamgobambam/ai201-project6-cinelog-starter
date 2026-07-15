@@ -1,8 +1,8 @@
 """
-models.py — CineLog (feature/watchlist branch state)
+models.py — CineLog
 
-This is models.py as it existed when the watchlist PR was opened —
-before the main branch refactor that migrated film IDs from integer to UUID.
+SQLAlchemy models. Film IDs use UUIDs throughout.
+(This is the post-refactor state on main — integer IDs were migrated to UUIDs.)
 """
 
 import uuid
@@ -27,7 +27,9 @@ class User(db.Model):
 
 
 class Film(db.Model):
-    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    # Film IDs are UUIDs — refactored from integer in commit:
+    # "refactor: migrate film IDs from integer to UUID"
+    id = db.Column(db.String(36), primary_key=True, default=generate_uuid)
     title = db.Column(db.String(200), nullable=False)
     year = db.Column(db.Integer, nullable=True)
     director = db.Column(db.String(200), nullable=True)
@@ -36,6 +38,7 @@ class Film(db.Model):
     average_rating = db.Column(db.Float, default=0.0)
 
     collection_entries = db.relationship("CollectionEntry", backref="film", lazy=True)
+    watchlist_entries = db.relationship("WatchlistEntry", backref="film", lazy=True)
 
     def to_dict(self):
         return {
@@ -53,7 +56,7 @@ class CollectionEntry(db.Model):
     """Represents a film a user has already watched and logged."""
     id = db.Column(db.String(36), primary_key=True, default=generate_uuid)
     user_id = db.Column(db.String(36), db.ForeignKey("user.id"), nullable=False)
-    film_id = db.Column(db.Integer, db.ForeignKey("film.id"), nullable=False)
+    film_id = db.Column(db.String(36), db.ForeignKey("film.id"), nullable=False)
     date_added = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     rating = db.Column(db.Integer, nullable=True)  # 1–5, optional
 
@@ -75,7 +78,7 @@ class WatchlistEntry(db.Model):
     """Represents a film a user wants to watch (saved for later)."""
     id = db.Column(db.String(36), primary_key=True, default=generate_uuid)
     user_id = db.Column(db.String(36), db.ForeignKey("user.id"), nullable=False)
-    film_id = db.Column(db.Integer, db.ForeignKey("film.id"), nullable=False)
+    film_id = db.Column(db.String(36), db.ForeignKey("film.id"), nullable=False)
     date_added = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     public = db.Column(db.Boolean, default=True)
 
