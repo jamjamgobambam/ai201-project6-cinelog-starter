@@ -41,8 +41,8 @@ def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
     FilmNotFoundError, not a database integrity error.
     """
     with app.app_context():
-        # Pre-rebase: film_id is still an integer in this branch
-        fake_film_id = 99999
+        # Post-rebase: film_id is now a UUID string
+        fake_film_id = "00000000-0000-0000-0000-000000000000"
 
         with pytest.raises(FilmNotFoundError):
             add_to_watchlist(user_id=sample_user, film_id=fake_film_id)
