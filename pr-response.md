@@ -1,10 +1,13 @@
+
+
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
+<!-- Fill in at the end -->
 
 ## Comment 1 — Rename
-**What I did:**
-**How I verified:**
+**What I did:** Renamed save_to_watchlist() to add_to_watchlist() and updated all occurances.
+**How I verified:** IDE is VScode, so I utilized VSCodes search function on the project codebase to find all occurances of the old function and updated them.
 
 ## Comment 2 — Deduplication
 **What I did:**
@@ -30,3 +33,4 @@
 **How I verified no conflict remains:**
 
 ## PR Description
+<!-- Written at the end -->
