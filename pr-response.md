@@ -1,7 +1,9 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+I used AI for two things on this project:
+- **Verifying formatting of this Markdown file** — checking that the `pr-response.md` sections were well-structured and consistently formatted.
+- **The rebase step** — help working through rebasing `feature/watchlist` onto `main`, resolving the conflicts, and verifying the resulting history.
 
 ## Comment 1 — Rename
 **What I did:**
@@ -30,11 +32,11 @@ I acknowledeg that it leaks user intent by default. Since a watchlist reveals wh
 
 ## Comment 5 — Sort order
 **My position:**
-I believe that we should keep the maintainer's preference, where watchlists are defaulted to date added/newest first. 
+The watchlist currently sorts **alphabetically by film title** (`get_watchlist` orders by `Film.title.asc()`), and I've kept that as the default.
 **Reasoning:**
-This is because it optimizes for recency and momentum. A watchlist is a queue of intent — "stuff I recently decided I want to watch." The item a user just added is the one most likely on their mind, and the one they're most likely to act on next. Newest-first also gives immediate feedback: you add a film, you see it jump to the top. And it matches collection, so the whole app reads as one consistent product.
+Alphabetical order is stable and predictable — a film's position doesn't move when other films are added or removed, so the list works as a reference catalog you can scan to answer "is X already on my watchlist?" in one glance. For a large watchlist, findability beats recency.
 **Engagement with reviewer's point:**
-With this decision, I acknowledeg that the list's order is unstable — it reshuffles every time something is added, so a film's position isn't a reliable landmark. For a long watchlist, "where was that movie?" becomes a scroll-and-scan rather than "it's under R." You're betting most users interact with the recent head of the list, not hunt the tail.
+I acknowledge this goes against the reviewer's stated preference for "date added / newest first," and I see the tradeoff: alphabetical ordering buries recency, so the film you just added can land in the middle of the list instead of jumping to the top, and the ordering carries no signal about what you actually intend to watch next. If recency turns out to matter more to users than findability, the fix is a one-line change in `get_watchlist` (`Film.title.asc()` → `WatchlistEntry.date_added.desc()`), or better, a user-selectable sort so neither default is forced on everyone.
 
 ## Comment 6 — Rebase
 **What conflicted:**
@@ -46,5 +48,56 @@ For `.gitignore` I deleted the conflict markers and kept the union of both sides
 **How I verified no conflict remains:**
 I confirmed `git rebase` reported "Successfully rebased and updated refs/heads/feature/watchlist" with no remaining conflict markers. I checked history is linear: `git log --oneline --merges origin/main..HEAD` returns nothing (no merge commits), and `git log --graph origin/main..HEAD` is a straight line. I confirmed the UUID fix took: `WatchlistEntry.film_id` reports type `VARCHAR(36)`, `from models import WatchlistEntry` imports cleanly, the full test suite passes (5 passed) against the `.venv`, and an end-to-end `add_to_watchlist()` call with a real UUID film id creates an entry with a valid 36-char UUID `film_id`.
 
+**Commit History Documentation**
+![Project Screenshot](codepath_pro6_SS.png)
+
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### What this feature does
+Adds a **watchlist** to CineLog — a list of films a user wants to watch (distinct from the collection, which is films they've already watched). It introduces:
+- A `WatchlistEntry` model (`user_id`, `film_id`, `date_added`, `public`), with `film_id` as a UUID matching `Film.id`.
+- A service layer in `services/watchlist_service.py`:
+  - `add_to_watchlist(user_id, film_id)` — adds a film after checking it exists (`FilmNotFoundError`) and isn't already on the watchlist (`AlreadyInWatchlistError`).
+  - `get_watchlist(user_id)` — returns the user's watchlist as a list of film dicts with `date_added` and `public` attached.
+- Two endpoints under the `watchlist` blueprint (`/watchlist`):
+  - `GET /watchlist/<user_id>` — view a user's watchlist.
+  - `POST /watchlist/<user_id>/add` — add a film (`{ "film_id": <uuid> }`).
+
+### Design decisions
+1. **Default visibility — `public=True`.** New watchlist entries are public by default, optimizing for the social/discovery nature of the product (friends can see what you plan to watch). The acknowledged tradeoff is that this exposes user intent by default; see Comment 4 for the full reasoning and the privacy tradeoff.
+2. **Sort order — alphabetical by title.** `get_watchlist` returns films ordered by `Film.title.asc()`. This favors a stable, scannable list (findability) over recency. This intentionally differs from the reviewer's "date added" preference; see Comment 5 for the reasoning and the one-line path to change it.
+
+### How to manually test
+1. **Set up and run the app:**
+   ```
+   pip install -r requirements.txt
+   python app.py
+   ```
+   The app starts on `http://127.0.0.1:5000`.
+2. **Create a user and a film** (needed because `add_to_watchlist` validates both). Using the Flask shell:
+   ```
+   flask shell
+   >>> from app import db
+   >>> from models import User, Film
+   >>> u = User(username="ada", email="ada@example.com"); f = Film(title="Dune", year=2021)
+   >>> db.session.add_all([u, f]); db.session.commit()
+   >>> print(u.id, f.id)   # note these UUIDs for the requests below
+   ```
+3. **Add a film to the watchlist** (replace `<USER_ID>` / `<FILM_ID>` with the UUIDs above):
+   ```
+   curl -X POST http://127.0.0.1:5000/watchlist/<USER_ID>/add \
+        -H "Content-Type: application/json" \
+        -d '{"film_id": "<FILM_ID>"}'
+   ```
+   Expect `201 Created` and the new entry as JSON (with `public: true`).
+4. **View the watchlist:**
+   ```
+   curl http://127.0.0.1:5000/watchlist/<USER_ID>
+   ```
+   Expect a JSON array containing the film, ordered alphabetically by title.
+5. **Verify deduplication** — run the same POST from step 3 again. Adding the same film twice raises `AlreadyInWatchlistError` (no duplicate row is created).
+6. **Verify validation** — POST with a `film_id` that doesn't exist. Expect a `FilmNotFoundError` (film is not added).
+7. **Run the automated tests:**
+   ```
+   python -m pytest tests/test_watchlist.py -v
+   ```
