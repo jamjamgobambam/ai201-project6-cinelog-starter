@@ -34,4 +34,7 @@ For Comment 5 (sort order), since I agreed with the maintainer's date-added pref
 **How I resolved it:** I ran `git fetch origin` followed by `git rebase origin/main`. I manually updated `models.py` so the `film_id` column in `WatchlistEntry` correctly used `db.String(36)` instead of `db.Integer`. I also updated the parameter documentation in `services/watchlist_service.py` and changed the hardcoded `99999` integer to a standard UUID string in `tests/test_watchlist.py`. After staging the fixed files, I finalized the process with `git rebase --continue`.
 **How I verified no conflict remains:** I ran `pytest tests/test_watchlist.py -v` to confirm the application could successfully import the updated model and that the code correctly handled nonexistent UUIDs without throwing type errors. Finally, I verified the git tree using `git status` and checked my commit history to ensure my commits were placed cleanly on top of `main` without any merge commits.
 
+## Commit History
+![git log --oneline Screenshot](Screenshot-git-log--oneline.png)
+
 ## PR Description
