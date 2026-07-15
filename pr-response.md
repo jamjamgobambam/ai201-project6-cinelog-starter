@@ -86,26 +86,23 @@ Added an optional `public` parameter to `add_to_watchlist(user_id, film_id, publ
 
 ## PR Description
 
-**What this PR does:** Adds a watchlist feature to CineLog, so users can save films they want to watch later, separate from their collection of films they've already watched. It adds `WatchlistEntry` persistence (reusing the model scaffold already on `main`, now updated to UUID film IDs), three service functions (`add_to_watchlist`, `remove_from_watchlist`, `get_watchlist`) in `services/watchlist_service.py`, and three REST endpoints under `/watchlist`:
+**What this PR does:** Adds a watchlist feature — users can save films they want to watch later, separate from their collection of already-watched films. Adds `add_to_watchlist`, `remove_from_watchlist`, and `get_watchlist` in `services/watchlist_service.py`, plus three endpoints:
 
-- `GET /watchlist/<user_id>` — returns the user's watchlist, newest-added first.
-- `POST /watchlist/<user_id>/add` — body `{ "film_id": "<uuid>", "public": true }` (`public` optional, defaults to `true`); `404` if the film doesn't exist, `409` if it's already on the watchlist.
-- `DELETE /watchlist/<user_id>/remove` — body `{ "film_id": "<uuid>" }`; `404` if the film isn't on the watchlist.
+- `GET /watchlist/<user_id>` — the user's watchlist, newest-added first
+- `POST /watchlist/<user_id>/add` — `{ "film_id": "<uuid>", "public": true }` (`public` optional); `404` if film doesn't exist, `409` if already on the watchlist
+- `DELETE /watchlist/<user_id>/remove` — `{ "film_id": "<uuid>" }`; `404` if not on the watchlist
 
-**Design decisions made:**
-- **Default visibility (`public=True`)**: watchlists default to public because they're a discovery signal that gives CineLog's "community" framing actual value, while an explicit `public` parameter lets any caller opt a specific entry into privacy instead of being stuck with the default (full reasoning under Comment 4 above).
-- **Sort order (date-added, descending)**: `get_watchlist()` now returns the most recently added film first, matching the existing `get_collection()` convention and optimizing for "what did I just decide I want to watch" over alphabetical browsing (full reasoning under Comment 5 above).
+**Design decisions:**
+- **Default visibility (`public=True`)** — watchlists default to public since they're a discovery signal that gives CineLog's community framing real value; an explicit `public` param lets callers opt any entry into privacy instead. (Full reasoning under Comment 4 above.)
+- **Sort order (date-added, descending)** — matches `get_collection()`'s convention and optimizes for "what did I just decide to watch" over alphabetical browsing. (Full reasoning under Comment 5 above.)
 
-**How to manually test this end to end:**
-1. `pip install -r requirements.txt` inside a fresh virtualenv, then `python app.py` (starts the app at `http://127.0.0.1:5000`; there's no frontend, so hitting the root URL in a browser will 404 — that's expected).
-2. Create a user and a film first (there's no dedicated "create user"/"create film" endpoint exposed in this slice — the quickest path is a short Python REPL against `app.py`'s `create_app()` / `db.session`, or reuse an existing user/film row if you've already seeded data via the collection feature).
-3. `curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add -H "Content-Type: application/json" -d '{"film_id": "<film_uuid>"}'` — expect `201` and the new entry (with `"public": true`) back in the response body.
-4. Repeat the same `curl` call again with the same `user_id`/`film_id` — expect `409` with an "already on this user's watchlist" error, confirming dedup works.
-5. `curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add -H "Content-Type: application/json" -d '{"film_id": "<film_uuid_2>", "public": false}'` — add a second, different film with `public: false` explicitly, and confirm the response shows `"public": false`.
-6. `curl http://127.0.0.1:5000/watchlist/<user_id>` — expect both films back, with the second film (added most recently) listed first, confirming the date-added-descending sort order.
-7. `curl -X DELETE http://127.0.0.1:5000/watchlist/<user_id>/remove -H "Content-Type: application/json" -d '{"film_id": "<film_uuid>"}'` — expect `200`, then re-run step 6 and confirm that film is gone from the list.
-8. `curl -X DELETE http://127.0.0.1:5000/watchlist/<user_id>/remove -H "Content-Type: application/json" -d '{"film_id": "<film_uuid>"}'` again (same film, already removed) — expect `404`, confirming `remove_from_watchlist` doesn't silently no-op.
-9. Run `pytest tests/test_watchlist.py -v` and `pytest tests/ -v` to confirm the automated suite passes end to end, including the UUID-based fixtures after the `main` rebase.
+**How to test:**
+1. `python app.py`, then create a user + film (via REPL or existing seed data).
+2. `POST /watchlist/<user_id>/add` with a film_id → `201`. Repeat same call → `409` (dedup).
+3. `POST` a second film with `"public": false` → response shows `"public": false`.
+4. `GET /watchlist/<user_id>` → both films back, most recent first.
+5. `DELETE /watchlist/<user_id>/remove` on the first film → `200`; repeat → `404`.
+6. `pytest tests/ -v` → all pass.
 
 ---
 
