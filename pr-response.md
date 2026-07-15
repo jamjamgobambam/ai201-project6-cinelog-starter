@@ -1,7 +1,17 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-I used ChatGPT to stress-test my reasoning for the default watchlist visibility decision. After I chose to keep `public=True`, I asked what counterargument a careful reviewer might raise. The response emphasized the risk of users unintentionally sharing planned viewing activity. I kept my original position because CineLog is a community-oriented platform, but I revised the reasoning to acknowledge that privacy risk and proposed clear visibility controls and an account-level default in a production version.
+I used ChatGPT primarily for codebase orientation and to better understand existing implementation patterns rather than generating code directly.
+
+First, I used AI to summarize the responsibilities of key files such as `models.py`, `collection_service.py`, and the existing tests. This helped me understand how the project was organized before reviewing the pull request comments. I then verified those summaries by reading the source code myself.
+
+I also used AI to explain how the existing `add_to_collection()` function implemented deduplication so I could follow the same pattern when implementing deduplication for the watchlist feature. After making the changes, I verified the behavior by running the test suite.
+
+For the design discussion comments, I drafted my own reasoning first and then used AI as a devil's advocate to identify tradeoffs I might have missed. I revised my explanations to better acknowledge the alternative approaches while keeping my original design decisions.
+
+Finally, I used AI to help navigate the Git rebase process, explain merge conflicts, and review my commit history against the Conventional Commits format. I verified all changes by running the full test suite after each major change and after the final rebase.
+
+I also used ChatGPT to stress-test my reasoning for the default watchlist visibility decision. After I chose to keep `public=True`, I asked what counterargument a careful reviewer might raise. The response emphasized the risk of users unintentionally sharing planned viewing activity. I kept my original position because CineLog is a community-oriented platform, but I revised the reasoning to acknowledge that privacy risk and proposed clear visibility controls and an account-level default in a production version.
 
 ## Comment 1 — Rename
 
@@ -75,6 +85,28 @@ I resolved the `.gitignore` conflict by keeping the updated ignore rules and con
 
 I ran the full test suite (`pytest tests/ -v`) after completing the rebase. All tests passed successfully, confirming the watchlist feature works correctly with the UUID-based data model.
 
-## PR Description
 
-<!-- Add the final feature overview, design decisions, and manual testing steps here. -->
+# PR Description
+
+## Overview
+
+This PR adds a watchlist feature that allows users to save films they want to watch later. Users can add films to a watchlist, retrieve their watchlist, and duplicate watchlist entries are prevented.
+
+## Design Decisions
+
+- **Default visibility:** I kept the default as `public=True` because CineLog is designed as a social film tracking application where sharing recommendations is a primary use case. Users who want privacy can still change visibility later, while the default encourages discovery and engagement.
+
+- **Sort order:** I changed the watchlist to sort by date added (newest first). This matches the maintainer's recommendation and better supports the common workflow of returning to recently added films.
+
+## Manual Testing
+
+1. Start the Flask application.
+2. Add a valid film to a user's watchlist.
+3. Verify the film appears in the watchlist.
+4. Attempt to add the same film again and verify a duplicate error is returned.
+5. Attempt to add a nonexistent film ID and verify the appropriate error is raised.
+6. Verify the watchlist is ordered by newest date added.
+7. Run `pytest tests/ -v` and confirm all tests pass.
+
+## Git Commit History Screenshot
+![git log --oneline](screenshots/git-log-oneline.png)
