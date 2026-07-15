@@ -69,4 +69,4 @@ This PR adds a **watchlist** to CineLog — a place for a user to save films the
 8. Run the automated suite to confirm everything is still green: `pytest tests/test_watchlist.py -q`.
 
 ## Commit History
-![Description of image](images/commits.png)
+<img width="847" height="231" alt="commits" src="https://github.com/user-attachments/assets/0bbf01b3-1b9d-4887-8cdc-a73dfb602ef7" />
