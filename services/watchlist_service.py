@@ -14,39 +14,33 @@ class AlreadyInWatchlistError(Exception):
     pass
 
 
-def add_to_watchlist(user_id, film_id):
+def get_watchlist(user_id):
     """
-    Add a film to a user's watchlist.
+    Return all films on a user's watchlist, sorted by date added, newest first.
 
     Args:
         user_id (str): UUID of the user.
-        film_id (int): ID of the film. (Note: integer — pre-refactor)
 
     Returns:
-        WatchlistEntry: The newly created entry.
-
-    Raises:
-        FilmNotFoundError: If film_id does not exist.
-        AlreadyInWatchlistError: If the film is already in the watchlist.
+        list[dict]: Film dictionaries with watchlist metadata attached.
     """
-    film = db.session.get(Film, film_id)
-    if film is None:
-        raise FilmNotFoundError(f"No film found with id '{film_id}'")
+    rows = (
+        db.session.query(WatchlistEntry, Film)
+        .join(Film, WatchlistEntry.film_id == Film.id)
+        .filter(WatchlistEntry.user_id == user_id)
+        .order_by(WatchlistEntry.date_added.desc())
+        .all()
+    )
 
-    existing = WatchlistEntry.query.filter_by(
-        user_id=user_id,
-        film_id=film_id,
-    ).first()
+    result = []
 
-    if existing is not None:
-        raise AlreadyInWatchlistError(
-            f"Film '{film_id}' is already in this user's watchlist"
-        )
+    for entry, film in rows:
+        film_dict = film.to_dict()
+        film_dict["date_added"] = entry.date_added.isoformat()
+        film_dict["public"] = entry.public
+        result.append(film_dict)
 
-    entry = WatchlistEntry(user_id=user_id, film_id=film_id)
-    db.session.add(entry)
-    db.session.commit()
-    return entry
+    return result
 
 
 def get_watchlist(user_id):
