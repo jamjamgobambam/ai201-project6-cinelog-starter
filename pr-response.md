@@ -14,8 +14,8 @@
 **How I verified:** Verified it works by attempting to add same film twice and confirmed appropriate behavior
 
 ## Comment 3 — Missing test
-**What I did:**
-**How I verified:**
+**What I did:** Implemented a new test for the watchlist service following the structure of the implemented test_collection. Added two tests, for invalid film_ids and add_to_watchlist deduplication. 
+**How I verified:** Running the individual tests to confirm they work properly and then running the whole testing suite afterwards. 
 
 ## Comment 4 — Default visibility
 **My position:**
