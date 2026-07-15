@@ -65,9 +65,15 @@ The tradeoff is that alphabetical order can be easier for very large watchlists.
 
 **What conflicted:**
 
+While rebasing `feature/watchlist` onto the updated `main` branch, the main branch had already migrated `Film.id` and related `film_id` foreign keys from integers to UUID strings. The watchlist feature was still based on the older integer-ID implementation. There was also an add/add conflict in `.gitignore`.
+
 **How I resolved it:**
 
+I resolved the `.gitignore` conflict by keeping the updated ignore rules and continued the rebase. After the rebase completed, I updated the watchlist feature to match the new UUID model by restoring the `WatchlistEntry` model, changing its `film_id` foreign key to `String(36)`, restoring the model relationships, and updating the watchlist service and route documentation to reference UUID film IDs.
+
 **How I verified no conflict remains:**
+
+I ran the full test suite (`pytest tests/ -v`) after completing the rebase. All tests passed successfully, confirming the watchlist feature works correctly with the UUID-based data model.
 
 ## PR Description
 
