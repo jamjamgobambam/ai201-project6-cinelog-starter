@@ -1,5 +1,5 @@
 """
-tests/test_watchlist_service.py — CineLog
+tests/test_watchlist.py — CineLog
 
 Tests for the watchlist service and its endpoint, added to verify the
 save_to_watchlist() -> add_to_watchlist() rename (PR Comment 1) didn't
