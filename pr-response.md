@@ -59,9 +59,9 @@ Created `tests/test_watchlist.py` with three tests — happy path
 same `app` / `sample_user` / `sample_film` fixtures and the `pytest.raises(...)` assertion
 structure. CONTRIBUTING.md asks for all three cases for a new service function, so I added the
 happy-path and duplicate tests alongside the required nonexistent-id test.
-One deliberate deviation: the collection test uses a UUID string as the fake id, but this
-branch predates the int→UUID refactor, so `film_id` is an integer — I used `999999`
-(a nonexistent integer) to keep the test type-correct for the current model.
+(Originally I used a nonexistent integer id to match this branch's pre-refactor integer
+`film_id`; after the Comment 6 rebase onto main's UUID refactor, I updated it to a nonexistent
+UUID string — `"00000000-0000-0000-0000-000000000000"` — matching the collection test.)
 
 **How I verified:**
 `pytest tests/test_watchlist.py -v` — 3/3 pass; `pytest tests/ -v` — 7/7 pass.
@@ -125,9 +125,37 @@ additions under a growing backlog. The clean long-term answer is a user-selectab
 worse default — I'd file that as a follow-up rather than block this PR on it.
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
+**Process:**
+`git fetch origin` then `git rebase origin/main`. `main` had two new commits since my branch
+point: the int→UUID film-ID refactor (`07ca580`) and its own `.gitignore` (`718a9a8`). I made a
+`backup-pre-rebase` branch first as a safety net.
+
+**What conflicted (two files):**
+1. **`.gitignore`** — add/add conflict: both `main` and my `chore` commit created one. Resolved
+   to the union (kept `main`'s `.pytest_cache/` plus my `.env`/`*.db`/`.venv/` entries). After
+   resolution my `.gitignore` commit was identical to what `main` already had, so git dropped it
+   as empty — the branch has no redundant `.gitignore` commit.
+2. **`models.py`** — the real UUID conflict. `main` migrated `Film.id` and
+   `CollectionEntry.film_id` from `Integer` to `String(36)` UUID, and (because the watchlist is a
+   feature-branch model) `main`'s `models.py` had no `WatchlistEntry`. When my dedup commit
+   replayed, git surfaced the whole `WatchlistEntry` class as the conflict. I resolved it by
+   keeping the class **and changing `WatchlistEntry.film_id` from `db.Integer` to
+   `db.String(36)`** so it matches `main`'s UUID foreign keys. (The later `film` relationship and
+   the sort-order commits then replayed cleanly on top.)
+
+**Following-up on stray integer references:**
+After the rebase I updated the remaining integer mentions in the *watchlist code* — the
+`add_to_watchlist` docstring (`film_id (int)` → `film_id (str): UUID`), the route body doc
+(`<int>` → `<uuid str>`), and the nonexistent-film test's fake id (integer → nonexistent UUID) —
+in a `refactor: update watchlist code for UUID film IDs` commit.
+
 **How I verified no conflict remains:**
+- `git status` clean, `git diff --check` reports no conflict markers.
+- `git log --merges origin/main..HEAD` is empty (no merge commits); `git merge-base
+  --is-ancestor origin/main HEAD` succeeds (branch sits linearly on top of `main`).
+- `grep -n "db.Integer" models.py` shows only genuine integer columns (`year`, `rating`) —
+  no film-ID foreign key is an integer anymore.
+- `pytest tests/ -v` — 8/8 pass against the UUID models.
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
