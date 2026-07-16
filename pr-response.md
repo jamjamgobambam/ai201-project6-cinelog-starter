@@ -14,7 +14,7 @@
   myself; AI was used to stress-test them, not to author them.
 - **Commit-format check (Milestone 4):** ran my `git log --oneline` past an AI to check
   Conventional-Commits compliance and bundling, then verified each message against the spec
-  myself. It confirmed all 13 commits use valid types and flagged nothing bundled after I moved
+  myself. It confirmed all commits use valid types and flagged nothing bundled after I moved
   the model class into the `feat` commit (see Commit History below).
 
 ## Comment 1 — Rename
@@ -171,9 +171,10 @@ the dedup commit carries only the unique constraint and the service check.
 Cleaned up with `git rebase -i origin/main`: reworded the original
 `added watchlist model and endpoint fixed a bug more changes` into a conventional `feat:`, and
 moved the `WatchlistEntry` model class out of the dedup commit and into it so each commit is one
-logical change. Final history (13 commits, all Conventional Commits, no merge commits):
+logical change. Final history (14 commits, all Conventional Commits, no merge commits):
 
 ```
+docs: add PR description, commit history, and finalize AI usage
 fix: return 404/409 from watchlist add endpoint
 docs: document the rebase resolution for comment 6
 refactor: update watchlist code for UUID film IDs
@@ -189,7 +190,10 @@ fix: update film retrieval method to use db.session.get in collection and watchl
 feat: add watchlist model, service, and endpoint
 ```
 
-<!-- SCREENSHOT: paste your `git log --oneline` terminal screenshot here (Milestone 4 requires it). -->
+Screenshot of `git log --oneline` on `feature/watchlist` (14 commits, conventional format, no
+merge commits):
+
+![git log --oneline showing the rewritten conventional commit history](commit-history.png)
 
 ## PR Description
 
