@@ -1,7 +1,17 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+- **Orientation (Milestone 1):** used an AI assistant to summarize `add_to_collection()` and the
+  `test_collection.py` fixture pattern, then verified the summary against the actual code before
+  relying on it.
+- **Devil's-advocate on Comments 4 & 5:** after drafting each position, I asked the AI "what
+  counterargument would a careful reviewer raise, and what tradeoff am I not acknowledging?" For
+  Comment 4 it surfaced the privacy-by-design / GDPR-Art.-25 / least-astonishment angle and the
+  point that "want to watch" can be *more* revealing than "have watched" — I folded that in as
+  the "Tradeoff acknowledged" paragraph and added the account-level opt-out mitigation in
+  response. For Comment 5 it raised the FIFO/queue (oldest-first) alternative, which I added as
+  the "Where I push back" nuance rather than changing my position. I wrote the final arguments
+  myself; AI was used to stress-test them, not to author them.
 
 ## Comment 1 — Rename
 **What I did:**
@@ -58,13 +68,61 @@ branch predates the int→UUID refactor, so `film_id` is an integer — I used `
 
 ## Comment 4 — Default visibility
 **My position:**
-**Reasoning:**
-**Tradeoff acknowledged:**
+Keep `public=True` as the default, but pair it with real opt-out controls (below). I'm not
+treating the default as untouchable — I'm arguing it's the right default *for CineLog
+specifically*.
+
+**Reasoning (what user behavior I'm optimizing for):**
+CineLog's stated purpose is to be "a community film tracking app" (README) — the product only
+works if people can discover each other through shared taste. Defaults do almost all of the
+work here: the large majority of users never open a settings screen, so whatever the watchlist
+defaults to is what the community *is*. A private-by-default watchlist would make the social
+surface (e.g. "who else wants to watch this?", "popular on watchlists this week") empty for
+most users, quietly gutting the core feature. A watchlist is also comparatively low-sensitivity:
+it's aspirational ("want to watch"), not a viewing history or a rated diary. The closest real
+analog, Letterboxd, defaults watchlists to public for the same community reason.
+
+**Tradeoff acknowledged (the case against my position):**
+Public-by-default is in genuine tension with privacy-by-design (GDPR Art. 25 leans toward
+"protective by default") and the principle of least astonishment. "Want to watch" can be more
+revealing than "have watched" — a list can expose a health condition, a sexuality, a religion,
+a breakup — and a user can't meaningfully consent to visibility they don't know is on. Public
+by default puts the burden of protection on the least-informed user. I take this seriously; it's
+the strongest argument against me.
+
+**Why I still keep the default, and how I mitigate the tradeoff:**
+The model already has a *per-entry* `public` flag, so control is granular — a user can hide one
+sensitive film without making their whole list private. I'd pair the public default with (1) an
+at-add-time UI affordance that shows the entry is public, and (2) an account-level "make new
+watchlist items private by default" setting for privacy-conscious users. That preserves the
+community default for the many while giving a real, discoverable escape hatch to the few.
+This is ultimately a values call: if user research showed people treat watchlists as private
+wishlists, I'd flip to private-by-default without hesitation.
 
 ## Comment 5 — Sort order
 **My position:**
-**Reasoning:**
-**Engagement with reviewer's point:**
+I agree with the maintainer and changed `get_watchlist()` to sort by `date_added` descending
+(newest first), matching `get_collection()`. (Implemented — see commit
+"fix: sort watchlist by date added, newest first" and its test.)
+
+**Engagement with the reviewer's point:**
+The reviewer's core argument is consistency: the collection sorts newest-first, so the watchlist
+behaving differently makes the app less predictable. That's correct and it's the deciding factor
+— app-wide consistency lowers the cognitive load of learning one mental model instead of two.
+Alphabetical was also the weakest of the three options on its own merits: it encodes *no* user
+signal, treating a watchlist like a reference table when it's really a record of intent.
+
+**Where I push back / the nuance I want on record:**
+There's a real counter-case the "just match collection" framing skips over: a watchlist and a
+collection aren't the same kind of object. A collection is a backward-looking log (recent
+activity feed → newest-first is natural), while a watchlist is a forward-looking *queue*, and
+for a queue you can argue `date_added` *ascending* (oldest first, FIFO) — it surfaces the films
+you've been meaning to watch longest before they're forgotten at the bottom. I considered that
+and still chose newest-first, because CineLog is discovery-driven: users add films in bursts from
+browsing and recommendations, and want to act on the freshest finds; oldest-first would bury new
+additions under a growing backlog. The clean long-term answer is a user-selectable sort
+(`?sort=recent|added|title`) that resolves the queue-vs-recency tension without hard-coding a
+worse default — I'd file that as a follow-up rather than block this PR on it.
 
 ## Comment 6 — Rebase
 **What conflicted:**
