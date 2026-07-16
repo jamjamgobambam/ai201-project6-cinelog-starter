@@ -12,6 +12,10 @@
   response. For Comment 5 it raised the FIFO/queue (oldest-first) alternative, which I added as
   the "Where I push back" nuance rather than changing my position. I wrote the final arguments
   myself; AI was used to stress-test them, not to author them.
+- **Commit-format check (Milestone 4):** ran my `git log --oneline` past an AI to check
+  Conventional-Commits compliance and bundling, then verified each message against the spec
+  myself. It confirmed all 13 commits use valid types and flagged nothing bundled after I moved
+  the model class into the `feat` commit (see Commit History below).
 
 ## Comment 1 — Rename
 **What I did:**
@@ -157,5 +161,86 @@ in a `refactor: update watchlist code for UUID film IDs` commit.
   no film-ID foreign key is an integer anymore.
 - `pytest tests/ -v` — 8/8 pass against the UUID models.
 
+**Note (Milestone 4 cleanup):** the rebase above first surfaced the whole `WatchlistEntry` class
+inside the dedup commit. During the history cleanup I moved the base model (with its UUID
+`film_id`) into the `feat` commit via `git rebase -i`, so in the final history the model — UUID
+foreign key included — is introduced in `feat: add watchlist model, service, and endpoint`, and
+the dedup commit carries only the unique constraint and the service check.
+
+## Commit History
+Cleaned up with `git rebase -i origin/main`: reworded the original
+`added watchlist model and endpoint fixed a bug more changes` into a conventional `feat:`, and
+moved the `WatchlistEntry` model class out of the dedup commit and into it so each commit is one
+logical change. Final history (13 commits, all Conventional Commits, no merge commits):
+
+```
+fix: return 404/409 from watchlist add endpoint
+docs: document the rebase resolution for comment 6
+refactor: update watchlist code for UUID film IDs
+docs: add design-decision responses for comments 4 and 5
+test: add watchlist sort-order test
+fix: sort watchlist by date added, newest first
+fix: add Film relationship to WatchlistEntry
+docs: record PR responses for comments 1-3
+test: add watchlist service tests
+fix: prevent duplicate films on a user's watchlist
+refactor: rename save_to_watchlist to add_to_watchlist
+fix: update film retrieval method to use db.session.get in collection and watchlist services
+feat: add watchlist model, service, and endpoint
+```
+
+<!-- SCREENSHOT: paste your `git log --oneline` terminal screenshot here (Milestone 4 requires it). -->
+
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### What this feature does
+Adds a **watchlist** to CineLog — a per-user list of films a user wants to watch (distinct from
+the collection, which is films they've already watched). It ships:
+- `WatchlistEntry` model (`user_id`, UUID `film_id`, `date_added`, `public`), with a unique
+  constraint so a user can't add the same film twice.
+- Service functions `add_to_watchlist(user_id, film_id)` and `get_watchlist(user_id)`.
+- Endpoints: `POST /watchlist/<user_id>/add` (body `{"film_id": "<uuid>"}`) and
+  `GET /watchlist/<user_id>`. The add endpoint returns `201` on success, `409` if the film is
+  already on the watchlist, `404` if the film doesn't exist, and `400` if `film_id` is missing.
+
+### Design decisions
+1. **Default visibility — watchlists are public by default (`public=True`).** CineLog is a
+   community app, and defaults determine whether the social surface exists at all; a watchlist is
+   also low-sensitivity ("want to watch"). The tradeoff is privacy-by-default — mitigated by the
+   per-entry `public` flag and a proposed account-level "private by default" setting. (Full
+   argument under Comment 4.)
+2. **Sort order — newest-first by `date_added`, matching the collection.** Chosen for app-wide
+   consistency over the previous alphabetical sort; the queue-style oldest-first alternative and a
+   future `?sort=` param are discussed under Comment 5.
+
+### How to manually test
+1. Start the app: `python app.py` (runs at `http://127.0.0.1:5000`; there's no frontend — use
+   `curl`).
+2. Seed a user and a film (no create endpoints exist), capturing their UUIDs:
+   ```bash
+   python -c "from app import create_app, db; from models import User, Film; \
+   app=create_app(); \
+   ctx=app.app_context(); ctx.push(); \
+   u=User(username='alice', email='alice@example.com'); f=Film(title='Dune', year=2021, genre='Sci-Fi'); \
+   db.session.add_all([u,f]); db.session.commit(); print('USER', u.id); print('FILM', f.id)"
+   ```
+3. Add the film to the watchlist (expect `201`, `"public": true`):
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<USER_ID>/add \
+     -H "Content-Type: application/json" -d "{\"film_id\": \"<FILM_ID>\"}"
+   ```
+4. Add the same film again (expect `409`, duplicate rejected — verifies dedup):
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<USER_ID>/add \
+     -H "Content-Type: application/json" -d "{\"film_id\": \"<FILM_ID>\"}"
+   ```
+5. Add a nonexistent film (expect `404`):
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<USER_ID>/add \
+     -H "Content-Type: application/json" -d "{\"film_id\": \"00000000-0000-0000-0000-000000000000\"}"
+   ```
+6. View the watchlist (expect `200`, one film, newest-first):
+   ```bash
+   curl http://127.0.0.1:5000/watchlist/<USER_ID>
+   ```
+7. Run the automated suite: `pytest tests/ -v` — 8 passing.
