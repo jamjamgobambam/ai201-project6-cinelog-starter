@@ -32,9 +32,14 @@ def add_to_watchlist(user_id, film_id):
         raise FilmNotFoundError(f"No film found with id '{film_id}'")
 
     # Check if the film is already in the watchlist
-    existing_entry = WatchlistEntry.query.filter_by(user_id=user_id, film_id=film_id).first()
+    existing_entry = WatchlistEntry.query.filter_by(
+        user_id=user_id, 
+        film_id=film_id
+        ).first()
+    
     if existing_entry:
-        raise AlreadyInWatchlistError(f"Film with id '{film_id}' is already in the watchlist.")
+        raise AlreadyInWatchlistError(
+            f"Film' {film_id}' is already in this user's watchlist.")
 
     entry = WatchlistEntry(user_id=user_id, film_id=film_id)
     db.session.add(entry)
