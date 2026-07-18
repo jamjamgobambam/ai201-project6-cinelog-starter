@@ -27,6 +27,8 @@
 **Reasoning:** get_collection() in services/collection_service.py sorts by CollectionEntry.date_added.desc() (line 102) because users want to see what they just logged at the top. A watchlist is the same kind of timeline — "I want to watch this" rather than "I watched this" — so recency is a better signal of what's currently on someone's mind than alphabetical order. Right now get_watchlist() sorts by Film.title.asc() (line 58 of watchlist_service.py), which is inconsistent with the collection endpoint and works against how people actually use a running list of intentions.
 **Engagement with reviewer's point:** The maintainer's argument — users want to see what they added most recently — is the same logic already baked into the collection sort order. There is no strong product reason for the watchlist to behave differently by default. If watchlists grow very large someday, alphabetical lookup could be useful — but that is a power-user case better served by a sort toggle, not by changing the default away from recency.
 
+**Implementation:** Updated `get_watchlist()` to sort by `WatchlistEntry.date_added.desc()`, matching `get_collection()`.
+
 ## Comment 6 — Rebase
 **What conflicted:** While rebasing onto `origin/main`, two issues came up. First, an untracked local `.gitignore` blocked the rebase (`git rebase origin/main` refused to checkout because it would overwrite the file) — I committed it, then rebased; Git dropped that commit as duplicate since `.gitignore` was already upstream. Second, after the rebase, `main`'s UUID refactor (`07ca580`) had removed `WatchlistEntry` from `models.py` and changed `Film.id` from integer to `String(36)`. My watchlist code still referenced integer IDs in docstrings and imported a model class that no longer existed, causing `ImportError: cannot import name 'WatchlistEntry' from 'models'`.
 
@@ -192,3 +194,64 @@ The soft-reset approach is more work upfront but gives **full control** over wha
 
 I asked AI to help me understand the individuals files, how they connected to each other, and how each functions work. It also help me discover very important mistake, for example, in the first commit for Comment 2, I forgot to call an import so the test failed. After getting the feedback, I created another commit for Comment 2 with this specific code change (add `AlreadyInCollectionError`): 
  `from services.collection_service import FilmNotFoundError, AlreadyInCollectionError`
+
+## PR Description
+
+This PR adds a **watchlist** to CineLog — a separate list from a user's collection where they can save films they plan to watch later. Users can add a film (`POST /watchlist/<user_id>/add`), view their watchlist (`GET /watchlist/<user_id>`), and each entry stores when it was saved and whether it is public. Duplicate adds are rejected at the service layer, and invalid film IDs return a clear error instead of a database failure.
+
+### Design decisions
+
+**1. Default visibility — `public=True`**
+
+New watchlist entries default to public (`public=True` on `WatchlistEntry` in `models.py`). CineLog already treats logged films in a user's collection as visible social activity with no privacy toggle, so a public watchlist default keeps behavior consistent and supports friend discovery ("what do you plan to watch next?"). The tradeoff is that watchlists reveal intent, not history — users who want privacy can set `public=False` on individual entries (or via a future settings screen).
+
+**2. Sort order — newest added first (`date_added` descending)**
+
+`GET /watchlist/<user_id>` returns entries sorted by `date_added` descending, matching `get_collection()`. A watchlist is a running timeline of recent intentions, so the film you saved most recently appears first — not alphabetical by title. This keeps list endpoints consistent across the app.
+
+### Manual testing
+
+1. **Start the app**
+   ```bash
+   pip install -r requirements.txt
+   python app.py
+   ```
+   Server runs at `http://127.0.0.1:5000`.
+
+2. **Get a user ID and film ID** — use existing rows in `cinelog.db`, or create them via the API / Flask shell. You need UUID strings for both.
+
+3. **Add a film to the watchlist**
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_uuid>"}'
+   ```
+   Expect **201** with JSON including `"public": true` and the new entry's `id`.
+
+4. **View the watchlist**
+   ```bash
+   curl http://127.0.0.1:5000/watchlist/<user_id>
+   ```
+   Expect **200** with a JSON array of films. Each item includes film fields plus `date_added` and `public`. If you add a second film, it should appear **before** the first (newest first).
+
+5. **Try adding the same film again**
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<same_film_uuid>"}'
+   ```
+   Expect **409** or an error response indicating the film is already on the watchlist (duplicate rejected).
+
+6. **Try a nonexistent film ID**
+   ```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "00000000-0000-0000-0000-000000000000"}'
+   ```
+   Expect **404** or an error indicating the film was not found.
+
+7. **Run automated tests**
+   ```bash
+   pytest tests/ -v
+   ```
+   Expect all tests to pass (collection + watchlist).
