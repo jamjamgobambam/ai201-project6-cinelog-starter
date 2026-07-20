@@ -8,8 +8,8 @@
 **How I verified:** Project-wide search for `save_to_watchlist` returned no remaining matches. Confirmed the only call sites were the definition, the route import, and the route POST handler .
 
 ## Comment 2 — Deduplication
-**What I did:**
-**How I verified:**
+**What I did:** Added `AlreadyInWatchlistError` and a pre-insert lookup in `add_to_watchlist()`, matching `add_to_collection()`: query by `user_id` + `film_id`, raise if an entry already exists. Updated the watchlist route to return 409 on duplicates (and 404 on missing films), same as the collection route.
+**How I verified:** Compared the new check and exception handling against `add_to_collection()` / `routes/collection.py`. Confirmed a duplicate add raises `AlreadyInWatchlistError` before a second row is created.
 
 ## Comment 3 — Missing test
 **What I did:**
