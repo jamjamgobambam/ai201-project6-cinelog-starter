@@ -37,14 +37,12 @@
 
 
 
-\## Comment 5 — Sort order
+## Comment 5 — Sort order
+**My position:** Watchlists should sort by `date_added` ascending — oldest entries first (FIFO).
 
-\*\*My position:\*\*
+**Reasoning:** The order someone adds films to a watchlist reflects something about intent — the films added first were the first ones that came to mind, which suggests they mattered enough to add before anything else. Sorting oldest-first surfaces those longstanding intentions rather than burying them under whatever was added most recently. It also matches a practical use case Dani raised: helping users finally get around to watching something they've been meaning to for a while, rather than letting older entries get lost at the bottom of the list.
 
-\*\*Reasoning:\*\*
-
-\*\*Engagement with reviewer's point:\*\*
-
+**Engagement with reviewer's point:** The maintainer's stated reasoning was "most users want to see what they added recently," which actually argues for newest-first, not just "date-added" in the abstract — Dani's reply focuses on a different angle: helping someone reach the oldest thing they still haven't watched. I agree with the underlying premise that recency matters, but I think oldest-first better serves the watchlist's actual purpose (getting through films you intended to watch, not just admiring what you recently added). A newest-first sort risks making a watchlist feel like a feed to browse rather than a to-do list to work through. That said, I could see offering a toggle between both orders in the future — but if I have to pick one default, oldest-first better supports actually finishing a watchlist rather than just reviewing it.
 
 
 \## Comment 6 — Rebase
