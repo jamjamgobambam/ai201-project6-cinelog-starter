@@ -84,33 +84,12 @@ Alphabetical ordering is predictable, but it hides recent activity. Date-added o
 
 **What conflicted:**
 
-(To be completed after the rebase.)
+After rebasing onto `origin/main`, the project had been updated to use UUIDs. The watchlist feature no longer matched the updated models because the `WatchlistEntry` model was missing.
 
 **How I resolved it:**
 
-(To be completed after the rebase.)
+I restored the `WatchlistEntry` model using UUID-based IDs, updated the watchlist service to work with the refactored models, and changed the watchlist ordering to use `date_added` instead of alphabetical ordering.
 
 **How I verified no conflict remains:**
 
-(To be completed after the rebase.)
-
----
-
-# PR Description
-
-## Summary
-
-Implemented improvements to the watchlist feature by renaming the service function to follow project conventions, adding duplicate prevention, and expanding test coverage.
-
-## Design Decisions
-
-- Kept watchlists public by default.
-- Chose newest-first ordering for watchlist entries.
-
-## Manual Testing
-
-1. Run `python app.py`
-2. Add a film to a watchlist.
-3. Verify duplicate additions do not create duplicate entries.
-4. Verify adding an invalid film ID raises an error.
-5. Run `python -m pytest tests/ -v` to confirm all tests pass.
+I reran the full test suite (`python -m pytest tests/ -v`) and confirmed all tests passed successfully.
