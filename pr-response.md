@@ -5,7 +5,7 @@
 
 ## Comment 1 — Rename
 **What I did:** Renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_service.py`, including the docstring. Updated the import and call site in `routes/watchlist/watchlist.py`.
-**How I verified:** Project-wide search for `save_to_watchlist` returned no remaining matches. Confirmed the only call sites were the definition, the route import, and the route POST handler.
+**How I verified:** Project-wide search for `save_to_watchlist` returned no remaining matches. Confirmed the only call sites were the definition, the route import, and the route POST handler .
 
 ## Comment 2 — Deduplication
 **What I did:**
