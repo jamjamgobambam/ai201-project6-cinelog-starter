@@ -12,7 +12,7 @@
 **How I verified:** Compared the new check and exception handling against `add_to_collection()` / `routes/collection.py`. Confirmed a duplicate add raises `AlreadyInWatchlistError` before a second row is created.
 
 ## Comment 3 — Missing test
-**What I did:**
+**What I did:** Created `tests/test_watchlist.py` with the same `app` / `sample_user` fixtures as `tests/test_collection.py`, and added `test_add_to_watchlist_nonexistent_film_raises` mirroring `test_add_to_collection_nonexistent_film_raises` (assert `FilmNotFoundError` for a nonexistent film id). Used integer `99999` as the fake id because watchlist film ids are still integers on this branch.
 **How I verified:**
 
 ## Comment 4 — Default visibility
