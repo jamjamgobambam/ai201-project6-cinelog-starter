@@ -28,13 +28,12 @@
 
 
 
-\## Comment 4 — Default visibility
+## Comment 4 — Default visibility
+**My position:** Watchlists should default to `public=False` (private).
 
-\*\*My position:\*\*
+**Reasoning:** A watchlist is fundamentally different from a collection. A `CollectionEntry` represents a film you've already watched — it's final, it doesn't change. A `WatchlistEntry` represents films you're still deciding about — you add things impulsively, remove them, and your taste shifts before you've actually watched anything. Because a watchlist is unfinished by nature, making it public by default means showing other users a snapshot of your taste that may not represent what you actually care about — an early draft, not a finished statement. Defaulting to private gives users the chance to curate their watchlist before it's visible to the community, rather than broadcasting something still in flux.
 
-\*\*Reasoning:\*\*
-
-\*\*Tradeoff acknowledged:\*\*
+**Tradeoff acknowledged:** The obvious cost is community engagement — if watchlists default to private, and defaults tend to stick (most users won't go out of their way to flip a setting), CineLog loses some of the discovery and discussion value the public option was designed for: users bonding over shared "want to watch" picks, or discovering new films through what others are planning to watch. I think this is an acceptable tradeoff because a watchlist that doesn't yet represent someone's real taste isn't good material for community discovery anyway — better to let users opt in once their list actually reflects what they mean to share, than to default to exposing something unfinished.
 
 
 
