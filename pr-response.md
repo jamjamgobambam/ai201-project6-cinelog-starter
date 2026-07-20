@@ -30,9 +30,9 @@
 **Engagement with reviewer’s point:** The reviewer’s consistency argument is the right one. Collection already returns newest-first by `date_added`; having watchlist return A–Z made the two “user’s films” endpoints behave differently for no product reason, which forces clients to special-case sorting and confuses anyone who assumes shared list conventions. I initially kept title sort because a to-watch list can feel like something you scan by name, but that optimizes for search-in-a-sorted-list rather than for “what’s next / what’s new,” and search is better solved with an explicit query/filter later — not by baking A–Z into the default feed. Agreeing with the reviewer: default sort should follow the same recency contract as collection; alphabetical can be a future `?sort=title` option if we need both.
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted:** `.gitignore` — add/add conflict during `git rebase origin/main`. Both `main` and this branch had added a `.gitignore`; `main` also included `.pytest_cache/`, while the branch version did not.
+**How I resolved it:** Kept a single merged `.gitignore` with the shared ignore rules plus `.pytest_cache/` from `main`, removed conflict markers, then `git add .gitignore` and `git rebase --continue`. The remaining commits replayed cleanly.
+**How I verified no conflict remains:** `git status` shows a clean working tree on `feature/watchlist` with the rebase finished. `git ls-files -u` is empty (no unmerged paths), and a search for conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) across project files found none.
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
