@@ -13,7 +13,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-The app starts on `http://localhost:5000` and uses a local SQLite database (`cinelog.db`).
+The app starts on `http://localhost:5005` and uses a local SQLite database (`cinelog.db`).
 
 ---
 
