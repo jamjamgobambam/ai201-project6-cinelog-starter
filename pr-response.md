@@ -35,4 +35,20 @@
 **How I verified no conflict remains:** `git status` shows a clean working tree on `feature/watchlist` with the rebase finished. `git ls-files -u` is empty (no unmerged paths), and a search for conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) across project files found none.
 
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
+
+### Summary
+Adds a watchlist so users can save films they want to watch later, separate from the collection of films they've already logged. Includes `GET /watchlist/<user_id>` and `POST /watchlist/<user_id>/add`, with service-layer validation for missing films and duplicate adds.
+
+### Design decisions
+- **Visibility:** `WatchlistEntry.public` defaults to `True` so new saves are shareable in a community app; users who need privacy can opt out later.
+- **Sort order:** `get_watchlist()` returns newest-first by `date_added`, matching `get_collection()` so both list endpoints share the same recency contract.
+- **Naming / errors:** Service uses `add_to_watchlist()` (verb_to_noun). Duplicates raise `AlreadyInWatchlistError` → HTTP 409; missing films → HTTP 404.
+
+### Manual testing
+1. Start the app: `python app.py` (http://localhost:5005).
+2. Create or note a user id and a film id (`GET /films/`).
+3. `POST /watchlist/<user_id>/add` with `{"film_id": "<uuid>"}` → expect `201` and a watchlist entry (`public: true`).
+4. Repeat the same POST → expect `409`.
+5. POST with a fake film id → expect `404`.
+6. `GET /watchlist/<user_id>` → expect films newest-first; the most recently added title should be first.
+7. Run `pytest tests/test_watchlist.py -v`.
