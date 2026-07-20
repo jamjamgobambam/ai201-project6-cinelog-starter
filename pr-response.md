@@ -15,19 +15,16 @@
 
 
 
-\## Comment 2 — Deduplication
+## Comment 2 — Deduplication
+**What I did:** Added an `AlreadyInWatchlistError` exception to `services/watchlist_service.py`, mirroring `AlreadyInCollectionError` in `collection_service.py`. Inside `add_to_watchlist()`, added a check that queries for an existing `WatchlistEntry` with the same `user_id` and `film_id` before creating a new one — if found, raises `AlreadyInWatchlistError` instead of silently creating a duplicate. Also updated `routes/watchlist/watchlist.py` to catch `FilmNotFoundError` (404) and `AlreadyInWatchlistError` (409) in a try/except block, since the route previously had no error handling at all.
 
-\*\*What I did:\*\*
-
-\*\*How I verified:\*\*
-
+**How I verified:** Modeled the check directly on `add_to_collection()`'s existing dedup logic (`CollectionEntry.query.filter_by(user_id=..., film_id=...).first()`), which already handles this exact case for the collection feature. Wrote `test_add_to_watchlist_duplicate_raises` in `tests/test_watchlist.py`, which adds a film once, then asserts a second identical call raises `AlreadyInWatchlistError`, and confirms only one entry exists in the database afterward. Test passes.
 
 
-\## Comment 3 — Missing test
+## Comment 3 — Missing test
+**What I did:** Created `tests/test_watchlist.py` and added `test_add_to_watchlist_nonexistent_film_raises`, modeled directly on `test_add_to_collection_nonexistent_film_raises` in `test_collection.py`. It calls `add_to_watchlist()` with a film_id that doesn't exist and asserts `FilmNotFoundError` is raised.
 
-\*\*What I did:\*\*
-
-\*\*How I verified:\*\*
+**How I verified:** Ran `pytest tests/test_watchlist.py -v` and confirmed the test passes, along with two other tests I added in the same file (`test_add_to_watchlist_creates_entry` for the happy path, and `test_add_to_watchlist_duplicate_raises` for Comment 2). Also ran the full suite (`pytest tests/ -v`) to confirm all 7 tests across both test files pass with no regressions.
 
 
 
