@@ -45,13 +45,12 @@
 **Engagement with reviewer's point:** The maintainer's stated reasoning was "most users want to see what they added recently," which actually argues for newest-first, not just "date-added" in the abstract — Dani's reply focuses on a different angle: helping someone reach the oldest thing they still haven't watched. I agree with the underlying premise that recency matters, but I think oldest-first better serves the watchlist's actual purpose (getting through films you intended to watch, not just admiring what you recently added). A newest-first sort risks making a watchlist feel like a feed to browse rather than a to-do list to work through. That said, I could see offering a toggle between both orders in the future — but if I have to pick one default, oldest-first better supports actually finishing a watchlist rather than just reviewing it.
 
 
-\## Comment 6 — Rebase
+## Comment 6 — Rebase
+**What conflicted:** Ran `git fetch origin` followed by `git rebase origin/main`. Two conflicts occurred: (1) `.gitignore` — both my branch and `main` had independently added one; main's version additionally ignored `.pytest_cache/`. (2) `models.py` — `main` had migrated `Film.id` and all foreign keys from integer to UUID (`db.String(36)`) as part of a merged refactor, but my `WatchlistEntry.film_id` column still used `db.Integer`, since it was written before that refactor landed.
 
-\*\*What conflicted:\*\*
+**How I resolved it:** For `.gitignore`, merged both versions into one file with all ignore patterns (`.pytest_cache/` added alongside my existing entries). For `models.py`, kept my `WatchlistEntry` class (which didn't exist on `main`) but changed `film_id = db.Column(db.Integer, ...)` to `film_id = db.Column(db.String(36), db.ForeignKey("film.id"), nullable=False)` to match the UUID type used by `Film.id` and `CollectionEntry.film_id`. After the rebase completed with no further conflicts, I also updated a stale docstring in `services/watchlist_service.py` that still described `film_id` as an integer, and updated the fake film_id in `test_add_to_watchlist_nonexistent_film_raises` from an integer placeholder to a UUID-formatted string, matching the style already used in `test_collection.py`.
 
-\*\*How I resolved it:\*\*
-
-\*\*How I verified no conflict remains:\*\*
+**How I verified no conflict remains:** After `git rebase --continue` completed, ran `git log --oneline -15` to confirm a fully linear history with no merge commits on my branch (the one merge commit visible, `bbe206c`, is from upstream `main`'s own history, not something I introduced). Ran the full test suite (`pytest tests/ -v`) after the rebase and again after the docstring/test cleanup — all 7 tests passed both times, confirming the UUID migration didn't break existing behavior.
 
 
 
