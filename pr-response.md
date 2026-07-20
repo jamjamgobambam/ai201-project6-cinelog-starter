@@ -16,14 +16,18 @@
 **How I verified:**
 
 ## Comment 4 — Default visibility
-**My position:**
-**Reasoning:**
-**Tradeoff acknowledged:**
+**My position:** Keep `public=True` as the default on `WatchlistEntry`. New watchlist adds should be shareable unless the user explicitly opts out.
+
+**Reasoning:** CineLog is framed as a community film tracking app, not a private diary. The watchlist is the social surface — “here’s what I’m planning to watch” — so the default should optimize for discovery and lightweight sharing with friends. If every entry starts private, users have to flip visibility on one by one before their list is useful to anyone else; most people won’t bother, and the feature quietly becomes invisible. Public-by-default matches that intended behavior: adding a film is also a soft recommendation signal, and privacy remains available when someone wants it. I’m optimizing for the common case of casual communal use, not for users treating the watchlist as a sealed backlog.
+
+**Tradeoff acknowledged:** Defaulting to private (`public=False`) would be the safer privacy posture. Watchlists can reveal taste, upcoming plans, or films someone isn’t ready to associate with publicly, and private-by-default would prevent accidental oversharing. The cost of that choice is friction and lower network effects: shared watchlists become opt-in busywork, and the community product loses the ambient social value the feature is meant to create. I’m accepting that privacy risk in exchange for making sharing the path of least resistance, with the expectation that an explicit private toggle (or bulk privacy control) is how users who need it opt out.
 
 ## Comment 5 — Sort order
-**My position:**
-**Reasoning:**
-**Engagement with reviewer's point:**
+**My position:** Adopt the maintainer’s preference: sort `get_watchlist()` by `date_added` descending (newest first), matching `get_collection()`. I updated `services/watchlist_service.py` accordingly and dropped the alphabetical `Film.title` ordering.
+
+**Reasoning:** A watchlist is a queue of intent more than a static catalog. When someone opens it, the useful question is usually “what did I save recently?” — the film they just heard about and don’t want to lose — not “where does *Alien* sit relative to *Zodiac*?” Recency also makes the list feel alive after each add: the new entry appears at the top immediately, which is the feedback users expect from a save action. Alphabetical order is great for lookup in a large browsable library, but a personal watchlist is typically short and time-ordered in the user’s head (“I added that last night”). Sorting by `date_added` desc matches that mental model and keeps collection vs. watchlist list semantics consistent across the API.
+
+**Engagement with reviewer’s point:** The reviewer’s consistency argument is the right one. Collection already returns newest-first by `date_added`; having watchlist return A–Z made the two “user’s films” endpoints behave differently for no product reason, which forces clients to special-case sorting and confuses anyone who assumes shared list conventions. I initially kept title sort because a to-watch list can feel like something you scan by name, but that optimizes for search-in-a-sorted-list rather than for “what’s next / what’s new,” and search is better solved with an explicit query/filter later — not by baking A–Z into the default feed. Agreeing with the reviewer: default sort should follow the same recency contract as collection; alphabetical can be a future `?sort=title` option if we need both.
 
 ## Comment 6 — Rebase
 **What conflicted:**
