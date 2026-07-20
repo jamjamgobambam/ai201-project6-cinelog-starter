@@ -1,7 +1,10 @@
 # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+I used as a pair-programming assistant throughout the review response work. Specifically:
+- **Documentation:** Drafted each Comment 1–6 entry in this file as work landed, including the longer design write-ups for default visibility and sort order, plus the final PR description.
+- **Process help:** Suggested Conventional Commit messages from `CONTRIBUTING.md`, explained pytest/env and rebase conflict output, and guided interactive rebase (`reword`) for cleaning commit messages.
+I reviewed and accepted the edits myself; design positions (especially Comments 4 and 5) reflect my product choices, with the assistant helping articulate tradeoffs and keep the code aligned with collection patterns.
 
 ## Comment 1 — Rename
 **What I did:** Renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_service.py`, including the docstring. Updated the import and call site in `routes/watchlist/watchlist.py`.
