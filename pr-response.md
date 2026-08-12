@@ -229,6 +229,8 @@ pytest tests/ -v
 
 ## git log --oneline
 
+![git log --oneline on feature/watchlist showing conventional commits with no merge commits](cinelog.png)
+
 Branch commits at submission time (linear history, no merge commits — verified with `git log --merges main..HEAD`, which returns nothing):
 
 ```
